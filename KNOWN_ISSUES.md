@@ -1,20 +1,10 @@
-# Known issues and limits
+# Known issues
 
-This list describes the 0.16.64 release candidate. It separates selected product limits from checks that have not passed.
+Applies to Earthworks Planning `0.16.107-r8-5b-fix3`. See [Compatibility](COMPATIBILITY.md) for supported configurations. Player instructions are in `README.md` in the Workshop package and `docs/PLAYER_INSTALLATION.md` in the source repository.
 
-## Selected limits
+## Native building localization
 
-- Fuel storage and refuelling are not included. The visible facility tank is decorative.
-- Terrain work does not consume fuel, money, or quarried stone.
-- Distance contribution changes estimated and scheduled capacity. It does not set a maximum facility operating radius.
-- TesmioLoader needs a separate plugin installation. Steam Workshop does not install the plugin DLL.
+With WRSR 1.2.0.9 and TesmioLoader 0.4.6, the game log can report three failed `*_native_en.txt\building.ini` lookups during building initialization. These concern the language registrations for the three Earthworks facilities. Native German names and text registration were observed to work with the registrations intact. No functional impairment was observed in those sessions; the exact internal parser cause remains unresolved.
 
-## Checks still open
+Do not remove the three `$ADD_CUSTOM_TEXT_UTF8` entries to silence these messages: removing them also removes the localized facility names. The required entries are retained and the messages are not suppressed.
 
-- The user reports active playtesting over several days. Facility costs, terrain editing, Tesmio use, and saving/loading are reported as working. These are user-reported results; no logs or individual checklist results were supplied.
-- Medium and Large facility appearance, access, and construction behavior still need review.
-- RML fallback support needs a separate session check.
-- The report does not identify whether Save As, autosave, corrupt companion data, or mismatched save recovery were tested.
-- The maximum supported Site, Project, queue, and facility workload is not set.
-
-See [release readiness](docs/RELEASE_READINESS.md) for the full checklist. Do not treat these open checks as passed.

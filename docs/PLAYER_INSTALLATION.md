@@ -1,33 +1,215 @@
-# Earthworks Planning candidate
+# Earthworks Planning
 
-This is a release-candidate package. Use a disposable save for review. It is not a public release.
+Terrain planning and scheduled earthworks for **Workers & Resources: Soviet Republic**.
 
-The package targets Workers & Resources: Soviet Republic 1.2.0.9 (Steam build 26953348) and TesmioLoader v0.4.6. In-game compatibility checks are pending.
+Original developer: NavySeal. Original Workshop item: [Earthworks (3839682596)](https://steamcommunity.com/sharedfiles/filedetails/?id=3839682596).
 
-## TesmioLoader installation
+Target version: `0.16.107-r8-5b-fix3` | Game: `1.2.0.9` (Windows x64, DirectX 11.1) | TesmioLoader: `0.4.6`, API 4.
 
-TesmioLoader is the primary host. These steps install a local copy of Earthworks.
+[Deutsch](#deutsch) | [English](#english) | [Русский](#русский)
 
-1. Close the game and TesmioLoader.
-2. Install TesmioLoader v0.4.6 in the game folder.
-3. Double-click `Install-TesmioPlugin.cmd`. It runs the PowerShell installer, detects the Steam library or asks for the folder, and leaves the result visible in the open window. Advanced users can run `Install-TesmioPlugin.ps1` directly.
-4. Start TesmioLoader, then start the game through it.
+## Deutsch
 
-The installer copies the DLL and enables Earthworks in TesmioLoader. TesmioLoader v0.4.6 also scans subscribed Workshop items. If a subscribed copy includes an older Earthworks DLL, follow the [compatibility checklist](COMPATIBILITY_TESTING.md) to test the local copy. Do not load Earthworks through RML in the same session.
+### Was bietet Earthworks?
 
-## Optional RML installation
+Plane Erdarbeiten in benannten Projekten mit mehreren Planungsflächen. Lege Umrisse, Sollhöhen, Maße, Neigungen und Böschungen fest, begutachte die geplanten Geländeänderungen und lasse geeignete Maschinen die Erdarbeiten ausführen. Die Planung und die tatsächliche Geländebearbeitung sind getrennt: Erst das Starten einer Planungsfläche setzt die Erdarbeiten in Gang.
 
-Use RML only if you do not use TesmioLoader for this session. Add this package as an RML mod, then enable both its content and the plugin in the RML playlist. Do not enable both loaders at once.
+### Installation und Aktualisierung
 
-## Candidate limits
+1. Beende das Spiel und TesmioLoader. Installiere TesmioLoader 0.4.6 separat im Spielordner, falls noch nicht vorhanden.
+2. Abonniere das ursprüngliche Workshop-Item 3839682596. Sobald die hier beschriebene Version verfügbar ist, lädt Steam die zugehörigen Mod-Dateien. Der Unterordner `plugins` im Workshop-Item muss erhalten bleiben.
+3. TesmioLoader erkennt `plugins/EarthworksPlanning.dll` automatisch im Workshop-Item. Kopiere sie nicht zusätzlich in den Plugin-Ordner des Spiels. Sichere oder entferne eine ältere manuell installierte Earthworks-DLL außerhalb des Spielordners, da sie Vorrang haben kann.
+4. Starte das Spiel über TesmioLoader. Bei Problemen prüfe das Loader-Protokoll auf Version, API 4 und den tatsächlich geladenen DLL-Pfad. Öffne das Earthworks-Fenster über den Bildschirmbutton.
+5. Wähle im Einstellungsmenü Deutsch, English oder Русский. Die Mod-Sprache wird gespeichert und lässt sich unabhängig von der Spielsprache ändern. Die Gebäudenamen richten sich dagegen nach der Spielsprache (DE/EN/RU, sonst englischer Rückfalltext). Bereits vergebene Projekt-, Flächen- und Vorlagennamen werden nicht umbenannt.
 
-- Fuel storage and refuelling are not included. The facility tank is decorative.
-- Terrain work does not consume fuel, money, or quarried stone.
-- The plugin checks each native hook signature before it installs that hook. A failed signature disables the affected hook.
-- Test the candidate in a disposable save. Report the release-candidate version from `VERSION` with loader logs and game behavior.
+Der Tesmio-Installationsweg ist für den Fix3-Entwicklungsstand im Spiel bestätigt. RML ist ein vorhandener alternativer Loader-Pfad, für diese Spielversion und diesen Endstand aber nicht im Spiel bestätigt. Verwende niemals beide Loader für Earthworks gleichzeitig. Die mitgelieferten `Install-TesmioPlugin`-Scripts sind nur für bewusst gewählte lokale Installationen gedacht, nicht für den normalen Workshop-Betrieb.
 
-## Source and notices
+### Erste Erdarbeiten
 
-The corresponding source, build files, dependency pins, and authored building assets remain available in the project repository. `THIRD_PARTY_NOTICES.md` lists third-party sources and licenses. License texts are in `LICENSES`.
+1. Erstelle ein Projekt im Hauptfenster. Baue einen Earthworks-Betriebshof im Depot-Baumenü und weise ihn dem Projekt zu.
+2. Parke geeignete Bulldozer oder Bagger dort. Andere Fahrzeuge liefern keine Earthworks-Leistung. Ein Betriebshof gehört höchstens einem Projekt; mehrere Betriebshöfe können gemeinsam ein Projekt versorgen.
+3. Erstelle eine neue Planungsfläche. Wähle freies Zeichnen, Quadrat oder Rechteck vor dem ersten Punkt. Optional kannst du neue Punkte am Raster ausrichten. Freie Polygone haben 3 bis 32 Punkte mit mindestens 5 m Punktabstand. Quadrate und Rechtecke legst du über zwei gegenüberliegende Ecken fest.
+4. Wähle Planungspunkte und bearbeite ihre Sollhöhen. Shift-Klick ermöglicht Mehrfachauswahl. „Höhe übernehmen“ misst nach einem Geländeklick dieselbe Höhe für alle ausgewählten Punkte. Plus/Minus verändert Höhen um 1 m, mit Ctrl um 10 m; mit Shift gelten die Plus/Minus-Änderungen für alle Punkte.
+5. Prüfe Rastervorschau, Abtrag und Aufschüttung. Speichere die Planungsfläche. Erst „Starten“ lässt die Maschinen arbeiten. Du kannst Erdarbeiten pausieren, fortsetzen und überprüfen sowie die Reihenfolge der Planungsflächen ändern.
 
-Read `COMPATIBILITY.md`, `KNOWN_ISSUES.md`, and `CHANGELOG.md` before review.
+| Betriebshof | Stellplätze | Fahrzeugstationen |
+| --- | ---: | ---: |
+| Earthworks-Betriebshof (Klein) | 4 | 1 |
+| Earthworks-Betriebshof (Mittel) | 8 | 1 |
+| Earthworks-Betriebshof (Groß) | 20 | 2 |
+
+Die erste geeignete gestartete Planungsfläche eines Projekts nutzt die gemeinsame Maschinenleistung; pausierte oder zu überprüfende Flächen werden übersprungen. Der Maschineninspektor hilft bei der Kontrolle geeigneter Fahrzeuge. Betriebshofzuweisungen lassen sich aufheben; die Liste kann aktualisiert und auf alle Betriebshöfe erweitert werden. Planungsflächen können umbenannt, ein- und ausgeblendet oder gelöscht werden. Das Löschen eines Plans setzt das Gelände nicht zurück. Die ursprüngliche Standardleistung beträgt bei 1x Arbeitsgeschwindigkeit 250 m³ je Spieltag pro angezeigtem Speed/Level-Punkt eines geeigneten Fahrzeugs. Die einstellbare Arbeitsgeschwindigkeit und optionale entfernungsabhängige Leistung beeinflussen Kapazität und Schätzungen. Letztere ist standardmäßig aus und kein maximaler Betriebsradius. Arbeiter sind nicht erforderlich. Projekte, Flächen, Zuweisungen und Fortschritt werden passend zum Spielstand gespeichert; Vorlagen sind davon getrennt.
+
+### Alle Planungswerkzeuge auf einen Blick
+
+| Werkzeug | Funktion |
+| --- | --- |
+| Flächenplanung | Umriss und Sollhöhen bearbeiten, Punkte hinzufügen/entfernen, Mehrfachauswahl, Höhe messen, Vorschau, Abtrag und Aufschüttung. |
+| Steigungsanzeige | Neigung zum nächsten Punkt gleichzeitig in Grad und Prozent; Höhenunterschied und horizontaler Abstand. Die Richtung bestimmt das Vorzeichen. |
+| Rückgängig / Wiederherstellen | Bis zu 32 Planungsschritte pro Sitzung; eine übernommene Änderung oder abgeschlossene Geste zählt als ein Schritt. Eine neue Änderung nach Rückgängig verwirft den Wiederherstellungsverlauf. Bereits ausgeführte Erdarbeiten werden nicht rückgängig gemacht. |
+| Maßeditor | Länge P1-P2, Breite P2-P3 und absolute Ausrichtung einer vollständigen rechteckigen Fläche mit fester Ecke einstellen. Nur drehen: gültige Polygone um Mittelpunkt oder Ecke relativ drehen. Sollhöhen bleiben erhalten; Neigungen können sich bei Größenänderungen ändern. Ausrichtung: +X = 0°, +Z = 90°. |
+| Neigungseditor: Punktneigung | Ausgangs- und Zielpunkt wählen, Neigung in Prozent oder Grad eingeben. Ausgangshöhe bleibt fest, Zielhöhe wird berechnet. |
+| Neigungseditor: Flächeneditor | Anker und Richtung festlegen; Längs- und Querneigung unabhängig in Prozent oder Grad einstellen. Ebene oder geneigte Kronenflächen, Dämme, Rampen und Einschnitte planen. Individuelle Böschungsneigungen je Außenkante: positive Werte für Abtrag/Aufschüttung, 0 für ursprünglichen Übergang. Schematische Vorschau der virtuellen Ebene. |
+| Geländeprofil-Editor | Tatsächliches Gelände und geplantes Profil im Längsschnitt, Querschnitt oder freien Schnitt A/B vergleichen. Schnittposition verschiebt nur den Schnitt. Geländemessung bei Bedarf, Ist/Soll, Abtrag/Aufschüttung, Messwerte und visuelle Skalierung. Profilpunkte A/B ziehen (Shift gemeinsam) oder einzelne Planungspunkte bearbeiten. Braun = Ist, Blau = Soll, Grün = unverblendete Steuerlinie; Grün/Rot markieren Aufschüttung/Abtrag. Außerhalb der Fläche nur Ist. Vorschau übernehmen oder verwerfen. |
+| Duplizieren | Unabhängige Kopien einer Planungsfläche oder eines ganzen Projekts mit neuen IDs; relative Lage der Flächen bleibt erhalten. Arbeitsfortschritt, Maschinen und Betriebshofzuweisungen werden nicht kopiert. |
+| Vorlagenbibliothek | Flächen oder Projekte als benannte Vorlagen mit Beschreibung speichern; filtern, suchen, Vorschau, umbenennen, duplizieren, löschen, importieren, exportieren, aktualisieren und Ordner öffnen. Vorlagen als `.ewblueprint`-Dateien (UTF-8 JSON v1) zwischen Karten, Spielständen oder Spielern austauschen. |
+| Platzierung | Direkt auf der Karte platzieren oder präzise Position mit X/Z, Richtung und Höhenbezug wählen und gesondert bestätigen. Absolute Höhen erhalten die gespeicherten Sollhöhen. Relative Höhen nutzen einen gemeinsamen P1-Höhenbezug und erhalten die Höhenunterschiede aller Punkte und Flächen. Platzieren startet keine Erdarbeiten. |
+| Einstellungen | Persistente Sprache, Fensterposition/-größe, Layout zurücksetzen, hoher Kontrast/Winterraster, Arbeitsgeschwindigkeit, optionale Entfernungsleistung und Schwellenwerte. Info-Symbole erläutern die zugehörigen Funktionen. Diagnose ist standardmäßig ausgeschaltet. |
+
+Weitere Kartensteuerung: Shift+Ziehen innerhalb einer vollständigen bearbeitbaren Fläche verschiebt sie; Ctrl+Linksklick-Ziehen dreht sie. Alt bleibt der Spielkamera vorbehalten. Die ursprünglichen Neigungsgrenzen sind wählbar: Keine (kein durch diese Einstellung gesetztes Limit), Straßen (16 %), Basisspiel (75,36 % bzw. 37°). Die ursprünglichen Planungs- und Überlappungsregeln bleiben wirksam.
+
+### Kurze Einstellbeispiele
+
+- **3 % Steigung:** Bei 100 m horizontalem Abstand und Ausgangshöhe 20 m ergibt +3 % eine Zielhöhe von 23 m (ca. +1,718°). Umgekehrte Richtung dreht das Vorzeichen.
+- **Straßendamm:** Rechteck 200 × 30 m, Anker auf 30 m, Richtung entlang der 200-m-Kante, Längsneigung +3 %, Querneigung 0 %. Das andere Ende liegt auf 36 m; quer bleibt die Krone waagerecht. L=0 und T=0 ergeben eine horizontal geplante Ebene. Individuelle Böschungen beanspruchen Platz innerhalb der Fläche; die tatsächliche Kronenbreite hängt vom Gelände ab.
+- **Vorlage auf höherem Gelände:** Alte Bezugshöhe 30 m, alter Boden am Bezugspunkt 27 m. Neuer Boden 45 m ergibt bei relativer Platzierung eine Bezugshöhe von 48 m. Alle anderen Höhen behalten ihren Abstand zur Bezugshöhe.
+
+### Persönliche Vorlagen und Sicherung
+
+Öffne nach dem Update einmal die Vorlagenbibliothek. Sie übernimmt bei Bedarf alte Vorlagen aus den bekannten bisherigen Plugin-Speicherorten nach `%LOCALAPPDATA%\EarthworksPlanning\Blueprints` (`Sites` und `Projects`). Die Originale bleiben erhalten. Identische gleichnamige Dateien werden übersprungen, abweichende gleichnamige Dateien erhalten eine freie Nummer. Die leere Verzeichnismarkierung `.migration-v1-complete` kennzeichnet die abgeschlossene Übernahme. Entferne sie nicht im normalen Betrieb. „Vorlagenordner öffnen“ öffnet den aktuellen Speicherort; „Bibliothek aktualisieren“ liest extern hinzugefügte Dateien ein. Es gibt keine automatische Cloud-Sicherung. Sichere `Blueprints`, `%LOCALAPPDATA%\EarthworksPlanning\settings.ini` und deine Spielstände separat.
+
+### Bekannte Einschränkungen und Hilfe
+
+- Erdarbeiten verbrauchen kein Geld, keinen Kraftstoff und keinen abgebauten Schotter. Kraftstofflagerung und Betankung sind nicht vorgesehen; der Tank ist dekorativ.
+- Natürliche Raster- und Rundungseffekte sind möglich. Eine geplante Neigung garantiert nicht die Baubarkeit von Straßen oder Gleisen. Es gibt keine automatische Optimierung der Kronenbreite. Der Geländeprofil-Editor ist freiwillig; eine Vermessung ist für normale Arbeiten nicht erforderlich.
+- Bei der Gebäudeinitialisierung können drei Meldungen `Failed to open ..._native_en.txt\building.ini` erscheinen. Die deutschen Gebäudenamen waren mit den Sprachregistrierungen im Spiel vorhanden. In den beobachteten Sitzungen wurde keine funktionale Beeinträchtigung festgestellt; die genaue interne Parserursache ist nicht geklärt. Die Registrierungen bleiben erhalten, die Meldungen werden nicht unterdrückt. Native englische/russische Clienttests wurden nicht durchgeführt.
+- Bei echten Lade-, Hook-, Speicher- oder Geländefehlern prüfe das Spiel- und Loader-Protokoll. Native Hooks prüfen ihre Zielsignatur; ein fehlgeschlagener Hook bleibt deaktiviert. Melde Mod-Version, Spielversion, Loader-Version und konkrete Schritte zur Reproduktion. Sichere vor Untersuchungen deinen Spielstand.
+
+## English
+
+### What Earthworks does
+
+Plan terrain work in named Projects with multiple Sites. Set outlines, target heights, dimensions, grades and side slopes, preview the planned terrain, and assign eligible machines to carry out the work. Editing and placing plans never starts earthworks automatically; start the Site separately when it is ready.
+
+### Installation and updates
+
+1. Close the game and TesmioLoader. Install TesmioLoader 0.4.6 separately in the game folder if needed.
+2. Subscribe to original Workshop item 3839682596. When the version described here is available, Steam downloads its mod files. Keep the Workshop item's `plugins` subfolder intact.
+3. TesmioLoader automatically detects `plugins/EarthworksPlanning.dll` in that Workshop item. Do not copy it into the game's own plugins folder as well. Remove an older manually installed Earthworks DLL or back it up outside the game folder, as it may take precedence.
+4. Launch the game through TesmioLoader. If needed, check the loader log for the version, API 4 and the actual DLL path. Open Earthworks with the on-screen button.
+5. Select Deutsch, English or Русский in Settings. The mod language persists independently of the game language. Native building names follow the game client language (EN/DE/RU, English fallback otherwise). Existing Project, Site and template names are not translated.
+
+The Tesmio installation route was confirmed in-game for the Fix3 development build. RML is a retained alternative loader route, not verified in-game for this target version. Never load Earthworks through both loaders in the same session. The included `Install-TesmioPlugin` scripts are for intentional local installations, not routine Workshop use.
+
+### Your first Site
+
+1. Create a Project. Build an Earthworks Facility from the Depots category and assign it to the Project. Park eligible bulldozers or excavators there. Each facility belongs to at most one Project; multiple facilities can serve one Project.
+2. Choose New Site and select Free draw, Square or Rectangle before placing the first point. Optional grid snapping applies to new points. A free polygon has 3 to 32 points with at least 5 m between points. Draw a square or rectangle using opposite corners.
+3. Select points (Shift-click for multiple points) and enter target heights. Sample selected measures a terrain height after you click the map and assigns it to all selected points. Plus/minus changes height by 1 m, Ctrl by 10 m; Shift with plus/minus applies to all points.
+4. Review the wireframe and cut/fill estimates, then Save Site. Start the Site separately. Pause, resume, review or reorder the work as needed.
+
+| Facility | Parking positions | Vehicle stations |
+| --- | ---: | ---: |
+| Earthworks Facility (Small) | 4 | 1 |
+| Earthworks Facility (Medium) | 8 | 1 |
+| Earthworks Facility (Large) | 20 | 2 |
+
+The first eligible started Site in a Project uses the pooled capacity of its assigned facilities; paused Sites and Sites requiring review are skipped. The machine inspector shows eligible vehicles. Facility assignments can be removed, and the facility list can be refreshed or expanded to show all facilities. Sites can be renamed, shown, hidden or deleted; deleting a plan does not restore the terrain. At 1x work speed the original base rate is 250 m³ per in-game day for each displayed Speed/Level point of an eligible vehicle. Site speed and optional distance-based contribution affect capacity and estimates. Distance contribution defaults to off and is not a maximum operating radius. Workers are not required. Projects, Sites, assignments and progress are stored with the corresponding save; the template library is separate.
+
+### Planning tools and features
+
+| Tool | Purpose |
+| --- | --- |
+| Site Editor | Edit outlines and heights, add/remove points, select multiple points, sample height, preview and estimate cut/fill. |
+| Edge slopes | Show signed slope to the next point in both degrees and percent, with elevation difference and horizontal distance. |
+| Undo / Redo | Up to 32 planning steps per session. Each applied edit or completed gesture counts as one step. New edits after Undo discard Redo history. Does not reverse terrain already moved by machines. |
+| Dimensions Editor | Set exact length P1-P2, width P2-P3 and absolute heading of a complete rectangular Site using a fixed corner. Rotate only turns valid polygons by a relative angle about the centre or a corner. Heights stay unchanged; resizing can change slopes. Heading: +X = 0°, +Z = 90°. |
+| Slope Editor: Point Slope Editor | Choose From and To points and enter a signed slope in percent or degrees. The From height stays fixed; the To height is calculated. |
+| Slope Editor: Grading Editor | Select an anchor and direction, set independent longitudinal and transverse slopes in percent or degrees. Plan platforms, embankments, sloped connections and cuttings. Set individual side slopes per edge (positive for cut or fill; zero retains the original transition). The diagram shows a virtual plane, not a measured terrain section. |
+| Terrain Cross Section Editor | Inspect existing and planned terrain along longitudinal, transverse or freely selected A/B sections. Move the section without changing heights. Survey on demand; inspect cut/fill, hover values and visual scale. Drag Profile Points A/B (Shift together), or edit an individual planning point; apply changes or discard the preview. Brown = existing terrain, blue = target, green = unblended control line; green/red areas indicate fill/cut. Outside the Site, only existing terrain is shown. |
+| Duplicate | Create independent copies of Sites or Projects, with new IDs and preserved relative positions. Work progress, machines and facility assignments are not copied. |
+| Blueprint Library | Save named Site/Project templates with descriptions; filter, search, preview, rename, duplicate, delete, import, export, refresh and open the folder. Share `.ewblueprint` files (UTF-8 JSON v1) between maps, saves or players. |
+| Placement | Place directly on the map or choose precise X/Z coordinates, heading and height reference, then confirm. Absolute heights retain saved elevations; relative heights use one common P1 reference and retain height differences across all points and Sites. No earthworks start on placement. |
+| Settings | Persistent language and window positions/sizes, reset layout, high contrast/winter grid, Site speed, optional distance contribution and thresholds. Information icons explain tools. Diagnostics default to off. |
+
+Shift-drag inside a complete editable Site moves its footprint; Ctrl+left-drag rotates it. Alt remains available to the game camera. Existing slope limits are selectable: None (no limit imposed by that setting), Roads (16%), Vanilla (75.36%, or 37°). Original planning and overlap rules still apply.
+
+### Quick examples
+
+- **3% slope:** With a 100 m horizontal run and a starting height of 20 m, +3% gives a target height of 23 m (about +1.718°). Reversing the direction reverses the sign.
+- **Road embankment:** Use a 200 × 30 m rectangle, anchor height 30 m, direction along the 200 m edge, longitudinal slope +3%, transverse slope 0%. The far end is 36 m high and the crown is level across its width. L=0 and T=0 create a horizontal planned plane. Individual side slopes occupy space within the Site; actual crown width depends on the terrain.
+- **Relative template placement:** Original reference elevation 30 m, original ground 27 m, new ground 45 m. The new reference elevation is 48 m; all other heights retain their offsets from the reference.
+
+### Personal templates and backups
+
+Open the Blueprint Library once after updating. Legacy templates from known plugin locations are copied when needed to `%LOCALAPPDATA%\EarthworksPlanning\Blueprints` (`Sites` and `Projects`). Originals remain intact. Identical files with the same name are skipped; conflicting files with different contents receive a free numbered name. The empty `.migration-v1-complete` directory marks completed migration. Do not remove it during ordinary use. Open blueprint folder opens the current location; Refresh library reads files added externally. There is no automatic cloud backup. Back up `Blueprints`, `%LOCALAPPDATA%\EarthworksPlanning\settings.ini` and game saves separately.
+
+### Known issues, limits and help
+
+- Terrain work consumes no money, fuel or quarried stone. Facility fuel storage and refuelling are not implemented; the visible tank is decorative.
+- Natural grid and rounding effects can occur. A planned slope does not guarantee road or track construction. No automatic crown-width optimisation is provided. Terrain sections are optional; surveying is not required for normal work.
+- The game log can report three `Failed to open ..._native_en.txt\building.ini` lookups during building initialization. Native German names were confirmed with the registrations intact. No functional impairment was observed in those sessions; the exact internal parser cause remains unverified. Registrations are retained and messages are not suppressed. Native English/Russian client playtests were not performed.
+- For actual loading, hook, save or terrain errors, check the game and loader logs. Native hooks check their target signatures; a failed hook remains disabled. Report the mod, game and loader versions and reproduction steps. Back up your save before investigating.
+
+## Русский
+
+### Возможности Earthworks
+
+Планируйте земляные работы в именованных проектах с несколькими участками. Задавайте контуры, проектные отметки, размеры, уклоны и откосы, просматривайте план и назначайте подходящие машины для выполнения работ. Редактирование и размещение плана не запускают земляные работы: готовый участок нужно запустить отдельно.
+
+### Установка и обновление
+
+1. Закройте игру и TesmioLoader. При необходимости отдельно установите TesmioLoader 0.4.6 в папку игры.
+2. Подпишитесь на исходный мод Steam Workshop 3839682596. Когда описанная здесь версия станет доступна, Steam загрузит соответствующие файлы мода. Сохраните подпапку `plugins` в папке мода.
+3. TesmioLoader автоматически обнаруживает `plugins/EarthworksPlanning.dll` в папке мода Workshop. Не копируйте DLL дополнительно в папку плагинов игры. Удалите ранее установленную вручную старую DLL Earthworks или сохраните её за пределами папки игры: локальная DLL может иметь приоритет.
+4. Запустите игру через TesmioLoader. При необходимости проверьте в журнале загрузчика версию, API 4 и фактический путь DLL. Откройте Earthworks экранной кнопкой.
+5. В настройках выберите Deutsch, English или Русский. Язык интерфейса сохраняется независимо от языка игры. Названия зданий зависят от языка игры (EN/DE/RU, для остальных языков используется английский текст). Уже заданные названия проектов, участков и шаблонов не переводятся.
+
+Установка через Tesmio подтверждена в игре для разработанной версии Fix3. RML сохранён как альтернативный загрузчик, но его работа с данной версией игры не подтверждена игровым тестом. Не загружайте Earthworks через оба загрузчика одновременно. Скрипты `Install-TesmioPlugin` предназначены для осознанной локальной установки, а не для обычной работы через Workshop.
+
+### Первые земляные работы
+
+1. Создайте проект. Постройте базу Earthworks в категории депо и назначьте её проекту. Разместите на базе подходящие бульдозеры или экскаваторы. Каждая база может быть назначена только одному проекту; один проект может использовать несколько баз.
+2. Создайте новый участок. До первой точки выберите свободное рисование, квадрат или прямоугольник. Для новых точек можно включить привязку к сетке. Свободный многоугольник содержит от 3 до 32 точек с расстоянием не менее 5 м между ними. Квадрат и прямоугольник задаются двумя противоположными углами.
+3. Выберите точки (Shift+щелчок для нескольких точек) и задайте проектные отметки. Команда «Взять высоту рельефа» после щелчка по местности присваивает всем выбранным точкам одну измеренную высоту. Плюс и минус изменяют отметки на 1 м, с Ctrl на 10 м, с Shift применяются ко всем точкам.
+4. Проверьте сетку предпросмотра, объёмы выемки и насыпи, затем сохраните участок. Запустите работы отдельно. Работы можно приостанавливать, продолжать, проверять и менять их очерёдность.
+
+| База | Стояночные места | Транспортные станции |
+| --- | ---: | ---: |
+| База Earthworks (малая) | 4 | 1 |
+| База Earthworks (средняя) | 8 | 1 |
+| База Earthworks (большая) | 20 | 2 |
+
+Первый подходящий запущенный участок проекта использует суммарную производительность назначенных баз; приостановленные участки и участки, требующие проверки, пропускаются. Инспектор машин показывает подходящую технику. Назначение базы можно снять, список баз обновить или показать все базы. Участки можно переименовывать, показывать, скрывать и удалять; удаление плана не восстанавливает рельеф. При скорости работ 1x исходная базовая производительность составляет 250 м³ за игровой день на каждый отображаемый пункт скорости/уровня подходящей машины. Скорость работ и необязательная зависимость производительности от расстояния влияют на расчёты. Учёт расстояния по умолчанию выключен и не задаёт максимальный радиус работы. Рабочие не требуются. Проекты, участки, назначения и ход работ сохраняются вместе с соответствующим сохранением игры; библиотека шаблонов хранится отдельно.
+
+### Инструменты планирования
+
+| Инструмент | Назначение |
+| --- | --- |
+| Редактор участка | Контуры и проектные отметки, добавление и удаление точек, множественный выбор, измерение высоты, предпросмотр, расчёт выемки и насыпи. |
+| Уклоны сторон | Уклон к следующей точке одновременно в градусах и процентах, с перепадом высоты и горизонтальным расстоянием. Знак зависит от направления. |
+| Отменить / Повторить | До 32 действий планирования за сеанс. Применённое изменение или завершённое перетаскивание считается одним действием. Новое изменение после отмены сбрасывает возможность повторения. Уже выполненные земляные работы не отменяются. |
+| Редактор размеров | Точные длина P1-P2, ширина P2-P3 и абсолютное направление полного прямоугольного участка с фиксированным углом. «Только поворот» поворачивает допустимые многоугольники на относительный угол вокруг центра или угла. Отметки сохраняются; изменение размеров может изменить уклоны. Направление: +X = 0°, +Z = 90°. |
+| Редактор уклонов: уклон между точками | Выберите исходную и конечную точки и задайте уклон со знаком в процентах или градусах. Исходная отметка сохраняется, конечная вычисляется. |
+| Редактор уклонов: Редактор планировки участка | Опорная точка и направление, независимые продольный и поперечный уклоны в процентах или градусах. Планирование площадок, насыпей, съездов и выемок. Индивидуальные уклоны откосов для каждой стороны: положительные значения для выемки и насыпи, 0 сохраняет исходный переход. Схема показывает условную плоскость, а не измеренный профиль. |
+| Редактор профиля рельефа | Сравнивайте существующий и проектный рельеф в продольном, поперечном или свободном сечении A/B. Перемещайте сечение без изменения отметок. Измеряйте рельеф по запросу, просматривайте выемку и насыпь, числовые значения и масштаб. Перетаскивайте точки профиля A/B (Shift вместе) или редактируйте отдельную точку участка. Применяйте изменения или отменяйте предпросмотр. Коричневый цвет: существующий рельеф, синий: проектный, зелёный: управляющая линия без перехода; зелёные/красные области показывают насыпь/выемку. Вне участка показан только существующий рельеф. |
+| Дублирование | Независимые копии участков и проектов с новыми идентификаторами и сохранением взаимного расположения. Ход работ, машины и назначенные базы не копируются. |
+| Библиотека шаблонов | Сохранение участков и проектов с именем и описанием, фильтрация, поиск, предпросмотр, переименование, дублирование, удаление, импорт, экспорт, обновление и открытие папки. Файлы `.ewblueprint` (UTF-8 JSON v1) можно использовать на разных картах и в разных сохранениях или передавать другим игрокам. |
+| Размещение | Непосредственно на карте или точное размещение с координатами X/Z, направлением и опорной высотой с отдельным подтверждением. Абсолютные отметки сохраняются; относительные используют общую точку P1, сохраняя перепады высот всех точек и участков. Размещение не запускает работы. |
+| Настройки | Сохранение языка, положения и размеров окон, сброс расположения окон, высокий контраст/зимняя сетка, скорость работ, необязательный учёт расстояния и пороговые значения. Значки информации поясняют функции. Диагностика по умолчанию выключена. |
+
+Shift+перетаскивание внутри полностью заданного редактируемого участка перемещает его, Ctrl+перетаскивание левой кнопкой мыши поворачивает. Alt остаётся доступной для управления камерой игры. Исходные ограничения уклона: «Нет» (без ограничения данной настройкой), «Дороги» (16 %), «Базовая игра» (75,36 %, или 37°). Исходные правила планирования и перекрытия сохраняются.
+
+### Примеры
+
+- **Уклон 3 %:** горизонтальное расстояние 100 м, исходная отметка 20 м. При +3 % конечная отметка равна 23 м (около +1,718°). При обратном направлении меняется знак уклона.
+- **Дорожная насыпь:** прямоугольник 200 × 30 м, опорная отметка 30 м, направление вдоль стороны 200 м, продольный уклон +3 %, поперечный 0 %. Отметка дальнего конца 36 м; поперёк верхняя площадка горизонтальна. L=0 и T=0 задают горизонтальную проектную плоскость. Индивидуальные откосы занимают место внутри участка; фактическая ширина верхней площадки зависит от рельефа.
+- **Относительное размещение шаблона:** исходная опорная отметка 30 м, исходный рельеф 27 м, новый рельеф 45 м. Новая опорная отметка 48 м; остальные отметки сохраняют разность высот относительно неё.
+
+### Личные шаблоны и резервные копии
+
+После обновления один раз откройте библиотеку шаблонов. При необходимости старые шаблоны из известных папок плагинов копируются в `%LOCALAPPDATA%\EarthworksPlanning\Blueprints` (`Sites` и `Projects`). Исходные файлы сохраняются. Одинаковые одноимённые файлы пропускаются; при различном содержимом используется свободное имя с номером. Пустая папка `.migration-v1-complete` отмечает завершённый перенос. Не удаляйте её при обычном использовании. Команда «Открыть папку шаблонов» открывает текущую папку; «Обновить библиотеку» считывает файлы, добавленные извне. Автоматического облачного резервного копирования нет. Отдельно сохраняйте копии `Blueprints`, `%LOCALAPPDATA%\EarthworksPlanning\settings.ini` и сохранений игры.
+
+### Известные ограничения и помощь
+
+- Земляные работы не расходуют деньги, топливо или добытый щебень. Хранение топлива и заправка на базах не реализованы; видимый бак декоративный.
+- Возможны естественные отклонения из-за сетки и округления. Проектный уклон не гарантирует возможность строительства дорог или путей. Автоматической оптимизации ширины верхней площадки нет. Сечения необязательны; для обычных работ измерять профиль не требуется.
+- При инициализации зданий в журнале игры могут появляться три сообщения `Failed to open ..._native_en.txt\building.ini`. Немецкие названия зданий подтверждены при сохранённых регистрациях текстов. В наблюдавшихся сеансах нарушений работы не обнаружено; точная внутренняя причина не установлена. Регистрации сохранены, сообщения не подавляются. Игровые проверки названий в английском и русском клиентах не проводились.
+- При реальных ошибках загрузки, сохранения, перехватов или рельефа проверьте журналы игры и загрузчика. Каждый нативный перехват проверяет сигнатуру цели; при неудаче соответствующий перехват остаётся отключённым. Сообщите версии мода, игры, загрузчика и шаги воспроизведения. Перед проверками сохраните резервную копию сохранения игры.
+
+## Source, authorship and licences / Quellen und Lizenzen / Исходный код и лицензии
+
+- Original Earthworks developer and Workshop owner: NavySeal. The original item and ownership are retained.
+- Original project repository: [NavySeal5/wrsr-Earthworks](https://github.com/NavySeal5/wrsr-Earthworks). This link identifies the original project, not proof that the version documented above has already been published there. Corresponding source for a distributed version must be made available under its licence.
+- Earthworks plugin and adapted runtime code: GPL-3.0-only. Dear ImGui: MIT. See `THIRD_PARTY_NOTICES.md`, `LICENSES/GPL-3.0.txt` and `LICENSES/Dear-ImGui-MIT.txt` in the root of the repository or the regular Workshop package.
+- AI tools assisted software development, debugging and documentation. Actual in-game tests were performed by people, not by AI.

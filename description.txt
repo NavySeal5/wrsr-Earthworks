@@ -1,4 +1,6 @@
-Plan and schedule terrain work as editable Sites inside named Projects. Preview terrain changes, set target heights at individual points, and assign Earthworks facilities to provide machine capacity.
+Plan and schedule terrain work as editable Sites inside named Projects. Preview terrain changes, set target heights at individual points, and assign Earthworks facilities to provide machine capacity. Plan platforms, embankments, cuttings, and terrain for roads and railways with precise planning tools.
+
+[b]Supported languages:[/b] Deutsch (German), English, Русский (Russian).
 
 [h2]FEATURES[/h2]
 [list]
@@ -7,20 +9,38 @@ Plan and schedule terrain work as editable Sites inside named Projects. Preview 
 [*]Draw polygon, square, and rectangular Sites. Set or sample the target height at each point, then review the terrain preview and cut/fill estimates.
 [*]Start, pause, resume, and review terrain work from the Earthworks panel.
 [*]Save and reload Projects, Sites, facility assignments, and work progress.
+[*]View slopes in degrees and percent. Revise planning changes with Undo and Redo.
+[*][b]Dimensions Editor:[/b] Set exact length, width and heading for rectangular Sites, or rotate polygons.
+[*][b]Slope Editor:[/b] Set precise point slopes. Use the Grading Editor for longitudinal and transverse slopes, level or sloping platforms, and individual side slopes.
+[*][b]Terrain Cross Section Editor:[/b] Compare existing and planned terrain along longitudinal, transverse or custom sections. Edit profile points or individual planning points.
+[*]Duplicate Sites or entire Projects without copying work progress or facility assignments.
+[*][b]Blueprint Library:[/b] Save, preview, organise, import, export and share Site and Project templates across maps and saves.
+[*]Place templates on the map or specify exact coordinates, heading and absolute or relative heights.
+[*]Persistent interface language selection, plus native facility names and descriptions.
 [/list]
 
 [h2]REQUIREMENTS AND INSTALLATION[/h2]
 [b]Game version:[/b] Workers & Resources: Soviet Republic 1.2.0.9
-[b]Recommended plugin host:[/b] TesmioLoader v0.4.6 with Tesmio API 4
+[b]Plugin host:[/b] TesmioLoader v0.4.6 with Tesmio API 4
+[b]Game configuration:[/b] Windows x64, DirectX 11.1
 
 [olist]
 [*]Subscribe to this Workshop item to install its buildings and mod files.
 [*]Install TesmioLoader if you have not already installed it.
-[*]Start TesmioLoader. Its launcher detects Earthworks from the subscribed Workshop item automatically.
+[*]Start TesmioLoader. It automatically detects Earthworks in the subscribed Workshop item’s plugins subfolder.
 [*]Launch the game through TesmioLoader.
 [/olist]
 
-Republic Mod Loader (RML) is an optional alternative. Its setup has not been verified for this release candidate. Use only one loader for Earthworks in a game session. Do not enable Earthworks in both TesmioLoader and RML.
+[h3]Installation and migration / Installationshinweis / Установка[/h3]
+[b]EN[/b] No manual DLL copy is needed. Remove or back up an older manually installed Earthworks DLL outside the game folder. Keep the Workshop plugins folder. Open the Blueprint Library once to migrate old templates.
+
+[b]DE[/b] Die DLL muss nicht manuell kopiert werden. Entferne eine alte manuell installierte Earthworks-DLL oder sichere sie außerhalb des Spielordners. Der Workshop-Unterordner plugins bleibt erhalten. Öffne einmal die Vorlagenbibliothek zur Übernahme alter Vorlagen.
+
+[b]RU[/b] Копировать DLL вручную не нужно. Удалите старую DLL Earthworks, установленную вручную, или сохраните её за пределами папки игры. Сохраните подпапку plugins мода Workshop. Откройте библиотеку шаблонов для переноса старых шаблонов.
+
+Templates are stored in %LOCALAPPDATA%\EarthworksPlanning\Blueprints. Existing files are copied when needed; originals remain intact.
+
+Republic Mod Loader (RML) is an alternative loader path, not verified for game 1.2.0.9 and this version of Earthworks. Use only one loader per game session.
 
 [h2]USING PROJECTS, FACILITIES, AND SITES[/h2]
 Click the Earthworks button or press [b]Ctrl + comma[/b] to open the panel. The button starts near the lower-left corner of the screen. Create or select a Project, then create Sites in that Project.
@@ -43,10 +63,17 @@ A facility can belong to only one Project. A Project can have several facilities
 
 Sites support up to 32 points, with at least 5 m between points. You can add a point on an edge, remove selected points while keeping at least three, or Shift-drag inside a Site to move its full footprint. Editing active work pauses the Site. Review the terrain before resuming it.
 
+The editors change the plan, not the existing terrain. Undo and Redo do not reverse completed earthworks. Terrain sections are optional.
+
 [h2]CAPACITY AND SCOPE[/h2]
 Each eligible parked vehicle contributes 250 m3 per in-game day for each displayed Speed/Level point at 1x speed. The global Site speed setting scales the work rate and estimates. Optional distance contribution is off by default. It reduces facility contribution by distance, but does not set a maximum operating radius.
 
 Terrain work does not consume fuel, money, or quarried stone. Facility fuel storage and refuelling are not included. The visible facility tank is decorative.
+
+[h2]DOCUMENTATION AND KNOWN ISSUES[/h2]
+See the included README.md for installation, controls and feature explanations in Deutsch, English and Русский. Select your interface language in Settings. Native facility texts follow the game language.
+
+Three native language registration messages referring to _native_en.txt\building.ini may appear in the game log. No functional impairment was observed; the internal cause remains unresolved. Native German building texts were confirmed in game; native English and Russian client tests were not performed. Natural terrain grid and rounding effects may occur.
 
 [h2]LICENSE AND SOURCE[/h2]
 The plugin and adapted runtime code use GPL-3.0-only. Dear ImGui components use the MIT License. License texts and third-party notices are included with the mod.
@@ -54,4 +81,4 @@ The plugin and adapted runtime code use GPL-3.0-only. Dear ImGui components use 
 [url=https://github.com/NavySeal5/wrsr-Earthworks]View the source code on GitHub[/url]
 
 [h2]AI DISCLOSURE[/h2]
-AI tools, including ChatGPT and Codex, assisted with software development, debugging, and documentation. The mod author conducted the in-game playtests; AI did not perform those playtests.
+AI tools, including ChatGPT and Codex, assisted with software development, debugging, and documentation. In-game playtests were conducted by human testers; AI did not perform those playtests.
