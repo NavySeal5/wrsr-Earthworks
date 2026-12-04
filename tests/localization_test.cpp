@@ -15,7 +15,7 @@ static constexpr Expected expected[]={
 int main()
 {
     assert(loc::CatalogSize()==std::size(expected));
-    assert(loc::CatalogSize()==750);
+    assert(loc::CatalogSize()==751);
     for(const auto* raw:{"Building 26","Building 25","Building 92","Building #26","Building 026","Building 26 East","Building North",""})
         assert(ew::IsGeneratedBuildingName(raw));
     for(const auto* raw:{"Lunograd","Zelenorkuta Earthworks Facility (Large)","Lunograd Großer Earthworks-Betriebshof","building 26","Building","Building-26","Nord Building 26"})

@@ -17,6 +17,15 @@ Plan Rect(float x,float z,float y,bool tilt=false){Plan p{};p.complete=p.first=t
 std::string Bytes(const fs::path& path){std::ifstream f(path,std::ios::binary);return {std::istreambuf_iterator<char>(f),{}};}
 struct Temp{fs::path p;~Temp(){std::error_code e;fs::remove_all(p,e);}};
 int main(){
+    bp::Placement wheelAt{100.0,200.0,357.0,45.0,true};
+    Check(bp::RotatePlacement(wheelAt,precision_dimensions::WheelDegrees(120))&&wheelAt.rotationDegrees==2.0);
+    Check(wheelAt.x==100.0&&wheelAt.z==200.0&&wheelAt.targetHeight==45.0&&wheelAt.relative);
+    Check(bp::RotatePlacement(wheelAt,precision_dimensions::WheelDegrees(-240))&&wheelAt.rotationDegrees==352.0);
+    Check(!bp::RotatePlacement(wheelAt,std::numeric_limits<double>::infinity())&&wheelAt.rotationDegrees==352.0);
+    bp::Blueprint wheelBlueprint{};wheelBlueprint.referenceHeightOffset=3.0;
+    const auto picked=bp::AtReference(wheelBlueprint,wheelAt,{300.f,50.f,400.f});
+    Check(picked.x==300.0&&picked.z==400.0&&picked.targetHeight==53.0&&picked.rotationDegrees==352.0&&picked.relative);
+    wheelAt.relative=false;Check(bp::RotatePlacement(wheelAt,5.0)&&!wheelAt.relative&&wheelAt.targetHeight==45.0);
     DurableState source{};source.selectedProjectId=8;SavedProject project{};project.id=8;project.name="Original";project.facilityIds={71};source.projects.push_back(project);
     SavedEarthwork site{};site.id=20;site.projectId=8;site.name="Damm – Böschung";site.plan=Rect(-7500,-2400,40);site.plan.safeAngles=SafeAnglesMode::Vanilla;cs::Grades grades{};grades[0]=0.1;Check(cs::Attach(site.plan,grades)==cs::Status::Ok);
     site.status=ProjectStatus::Running;site.progress=.4f;site.executionCursor=17;site.totalWorkM3=123;site.workRemainderM3=5;site.allocatedWorkers=8;site.allocatedMachines=2;site.allocatedRateUnits=13;site.needsReview=true;source.earthworks.push_back(site);
@@ -39,6 +48,45 @@ int main(){
             for(unsigned j=0;j<plans[i].pointCount;++j)Check(Near(plans[i].points[j].y-plans[0].points[0].y,p.sites[i].points[j].y));}
     }
     auto sample=[](Plan& plan){plan.ground.fill(58);return true;};auto accept=[](const Plan&,std::string&){return true;};
+    // R11.3 direct Duplicate Site: existing Project, 0-degree change, relative P1.
+    bp::Blueprint direct;Check(bp::CaptureSite(site.plan,site.name,site.name,direct,err));
+    const auto directAt=bp::AtReference(direct,{direct.reference.x,direct.reference.z,0,direct.reference.y,true},{123,58,456});
+    Check(directAt.relative&&directAt.rotationDegrees==0&&directAt.x==123&&directAt.z==456&&directAt.targetHeight==64);
+    auto directState=source;
+    const auto directName=bp::FreeCopyName(direct.name,{site.name,second.name});
+    auto directResult=bp::Instantiate(directState,direct,directAt,8,directName,sample,accept);
+    Check(directResult.ok&&directResult.projectId==8&&directResult.siteIds==std::vector<uint64_t>({23}));
+    Check(directState.projects.size()==source.projects.size()&&directState.projects[0].facilityIds==source.projects[0].facilityIds);
+    const auto& directSite=directState.earthworks.back();
+    Check(directSite.name==directName&&directSite.projectId==8&&directSite.status==ProjectStatus::Queued&&directSite.progress==0&&directSite.allocatedMachines==0);
+    Check(directSite.plan.points[0].x==123&&directSite.plan.points[0].z==456&&directSite.plan.points[0].y==64);
+    Check(cs::Requested(directSite.plan)==grades&&directSite.plan.safeAngles==site.plan.safeAngles);
+    for(unsigned j=0;j<site.plan.pointCount;++j){const auto& a=directSite.plan.points[j];const auto& b=site.plan.points[j];Check(Near(a.x-123,b.x-site.plan.points[0].x)&&Near(a.y-64,b.y-site.plan.points[0].y)&&Near(a.z-456,b.z-site.plan.points[0].z));}
+    Check(directState.earthworks[0].progress==source.earthworks[0].progress&&directState.earthworks[0].plan.points[0].y==site.plan.points[0].y);
+    Check(bp::FreeCopyName(direct.name,{site.name,second.name,directName})!=directName);
+    const auto directCount=directState.earthworks.size();
+    Check(!bp::Instantiate(directState,direct,directAt,8,bp::FreeCopyName(direct.name,{directName}),sample,[](const Plan&,std::string& e){e="Existing placement rule";return false;}).ok&&directState.earthworks.size()==directCount);
+    // R11.3a: a destination hillside crosses the virtual crown along the
+    // selected edge. Reuse the normal blueprint path and relative P1 offset.
+    auto hillSample=[](Plan& plan){
+        for(int z=0;z<GridSide;++z)for(int x=0;x<GridSide;++x){
+            plan.ground[static_cast<size_t>(z*GridSide+x)]=58.f+12.f*static_cast<float>(x)/GridCells;
+        }
+        return true;
+    };
+    auto hillState=source;
+    auto hillCopy=bp::Instantiate(hillState,direct,directAt,8,directName,hillSample,accept);
+    Check(hillCopy.ok&&hillState.earthworks.size()==source.earthworks.size()+1);
+    const auto& hillPlan=hillState.earthworks.back().plan;
+    Check(hillPlan.customSlopes&&hillPlan.customSlopes->mixedDirections&&cs::Requested(hillPlan)==grades);
+    Check(hillPlan.points[0].y==64&&hillState.earthworks.back().status==ProjectStatus::Queued);
+    float mixedH=0;Check(hillPlan.TargetAt(123,456,&mixedH)&&Near(mixedH,58));
+    Check(hillPlan.TargetAt(423,456,&mixedH)&&Near(mixedH,70));
+    Check(hillPlan.TargetAt(273,581,&mixedH)&&Near(mixedH,64));
+    std::vector<uint8_t> mixedSave;DurableState mixedReload;
+    Check(EncodeState(hillState,&mixedSave)&&DecodeState(mixedSave.data(),mixedSave.size(),&mixedReload));
+    Check(mixedReload.earthworks.back().plan.customSlopes->mixedDirections&&cs::Matches(mixedReload.earthworks.back().plan));
+    Check(mixedReload.earthworks.back().plan.TargetAt(423,456,&mixedH)&&Near(mixedH,70));
     auto copy=source;auto result=bp::Instantiate(copy,p,{1000,2000,90,64,true},0,"Kopie",sample,accept);
     Check(result.ok&&result.projectId==9&&result.siteIds==std::vector<uint64_t>({23,24}));Check(copy.projects.back().facilityIds.empty()&&copy.projects.back().facilityAnchors.empty());
     for(size_t i=2;i<copy.earthworks.size();++i){const auto& v=copy.earthworks[i];Check(v.status==ProjectStatus::Queued&&v.progress==0&&v.executionCursor==0&&v.totalWorkM3==0&&v.workRemainderM3==0&&v.allocatedWorkers==0&&v.allocatedMachines==0&&v.allocatedRateUnits==0&&!v.needsReview);Check(v.plan.ground[0]==58);}

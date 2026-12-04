@@ -49,10 +49,11 @@ void LoadGlobalSettings()
     boundaryDebug.store(GetPrivateProfileIntW(L"earthworks",L"boundary_debug",0,path.c_str())==1,std::memory_order_relaxed);
     auto readLayout=[&](const wchar_t* key,int value){return static_cast<int>(GetPrivateProfileIntW(L"ui_layout",key,value,path.c_str()));};
     uiLayout.projects={readLayout(L"projects_x",-1),readLayout(L"projects_y",-1),readLayout(L"projects_w",580),readLayout(L"projects_h",728)};
-    uiLayout.editor={readLayout(L"editor_x",-1),readLayout(L"editor_y",-1),readLayout(L"editor_w",580),readLayout(L"editor_h",894)};
+    uiLayout.editor={readLayout(L"editor_x",-1),readLayout(L"editor_y",-1),readLayout(L"editor_w",ui_layout::SiteDefaultWidth),readLayout(L"editor_h",894)};
     uiLayout.dimensions={readLayout(L"dimensions_x",-1),readLayout(L"dimensions_y",-1),readLayout(L"dimensions_w",580),readLayout(L"dimensions_h",640)};
     uiLayout.section={readLayout(L"section_x",-1),readLayout(L"section_y",-1),readLayout(L"section_w",720),readLayout(L"section_h",820)};
     uiLayout.blueprints={readLayout(L"blueprints_x",-1),readLayout(L"blueprints_y",-1),readLayout(L"blueprints_w",620),readLayout(L"blueprints_h",820)};
+    uiLayout.settings={readLayout(L"settings_x",-1),readLayout(L"settings_y",-1),readLayout(L"settings_w",500),readLayout(L"settings_h",500)};
     uiLayout.pointHeight=readLayout(L"point_table_height",190);
     uiLayout.columns={readLayout(L"point_column",230),readLayout(L"height_column",84),readLayout(L"slope_column",172)};
     uiLayout=ui_layout::Normalize(uiLayout);
@@ -110,6 +111,7 @@ void SetUiLayout(const ui_layout::Layout& layout)
     write(L"dimensions_x",uiLayout.dimensions.x);write(L"dimensions_y",uiLayout.dimensions.y);write(L"dimensions_w",uiLayout.dimensions.w);write(L"dimensions_h",uiLayout.dimensions.h);
     write(L"section_x",uiLayout.section.x);write(L"section_y",uiLayout.section.y);write(L"section_w",uiLayout.section.w);write(L"section_h",uiLayout.section.h);
     write(L"blueprints_x",uiLayout.blueprints.x);write(L"blueprints_y",uiLayout.blueprints.y);write(L"blueprints_w",uiLayout.blueprints.w);write(L"blueprints_h",uiLayout.blueprints.h);
+    write(L"settings_x",uiLayout.settings.x);write(L"settings_y",uiLayout.settings.y);write(L"settings_w",uiLayout.settings.w);write(L"settings_h",uiLayout.settings.h);
     write(L"point_table_height",uiLayout.pointHeight);write(L"point_column",uiLayout.columns[0]);write(L"height_column",uiLayout.columns[1]);write(L"slope_column",uiLayout.columns[2]);
     WritePrivateProfileStringW(nullptr,nullptr,nullptr,path.c_str());
 }

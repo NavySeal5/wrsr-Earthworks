@@ -31,6 +31,20 @@ inline double NormalizeDegrees(double degrees){
     if(result<0)result+=360.0;
     return result==0.0||result>=360.0?0.0:result;
 }
+// A Windows wheel detent is 120 units. High-resolution wheels can report fractions.
+inline double WheelDegrees(int delta){return static_cast<double>(delta)*5.0/120.0;}
+struct WheelRevisionChain {
+    bool active=false;
+    uint64_t generation=0,project=0,site=0,first=0,last=0;
+    unsigned pivot=CenterPivot;
+    bool Matches(uint64_t g,uint64_t p,uint64_t id,unsigned a,uint64_t current,uint64_t expected) const {
+        return active&&generation==g&&project==p&&site==id&&pivot==a&&current==last&&expected>=first&&expected<=last;
+    }
+    void Record(uint64_t g,uint64_t p,uint64_t id,unsigned a,uint64_t before,uint64_t after){
+        if(!Matches(g,p,id,a,before,before)) *this={true,g,p,id,before,after,a};
+        else last=after;
+    }
+};
 inline bool ValidSource(const Plan& source){
     return source.complete&&source.pointCount>=3&&source.pointCount<=MaxSitePoints&&ValidFootprint(source);
 }

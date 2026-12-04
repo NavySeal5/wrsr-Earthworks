@@ -10,7 +10,7 @@
 #include <cstdint>
 
 namespace ew {
-enum class Action { Pick, Select, NewSite, SetShapeMode, SetGridSnap, SetSiteSafeAngles, FinishSite, CloseSiteEditor, CancelSiteDraft, SetSiteTarget, SetSitePointTarget, AdjustSitePointTarget, SampleSiteTarget, SampleSitePointTarget, SelectSitePoint, SetSitePointSelection, AddSitePoint, RemoveSitePoint, MoveSitePoint, MoveSiteShape, Sample, CancelPick, Target, Clear, Undo, Redo, ConfirmProject, SetDraftSiteName, SelectProject, SelectNamedProject, CreateNamedProject, RenameNamedProject, DeleteNamedProject, RenameSite, AddProjectFacility, RemoveProjectFacility, MoveProjectUp, MoveProjectDown, AssignProject, ClearProjectAssignment, SetSiteVisibility, SetProjectSitesVisibility, StartProject, RestartProject, PauseProject, ResumeProject, ReviewResumeProject, InspectBuilding, ChooseBuilding, ClearInspector, LogInspector, RemoveProject, RefreshFacilities, SettingsChanged, DismissFacilityWarning, RemoveUnresolvedFacilityAssignments, LoadMismatchedSites, DiscardMismatchedSites, SetPrecisionSlope, UndoSiteGeometry, RedoSiteGeometry, SetUniformRamp, SetRectangleDimensions, RotateSiteShape, CaptureBlueprintSite, CaptureBlueprintProject, PlaceBlueprint, SampleBlueprintHeight, BeginBlueprintReference, SurveyTerrainSection, BeginSectionReference, ApplySectionEdit };
+enum class Action { Pick, Select, NewSite, SetShapeMode, SetGridSnap, SetSiteSafeAngles, FinishSite, CloseSiteEditor, CancelSiteDraft, SetSiteTarget, SetSitePointTarget, AdjustSitePointTarget, SampleSiteTarget, SampleSitePointTarget, SelectSitePoint, SetSitePointSelection, AddSitePoint, RemoveSitePoint, MoveSitePoint, MoveSiteShape, Sample, CancelPick, Target, Clear, Undo, Redo, ConfirmProject, SetDraftSiteName, SelectProject, SelectNamedProject, CreateNamedProject, RenameNamedProject, DeleteNamedProject, RenameSite, AddProjectFacility, RemoveProjectFacility, MoveProjectUp, MoveProjectDown, AssignProject, ClearProjectAssignment, SetSiteVisibility, SetProjectSitesVisibility, StartProject, RestartProject, PauseProject, ResumeProject, ReviewResumeProject, InspectBuilding, ChooseBuilding, ClearInspector, LogInspector, RemoveProject, RefreshFacilities, SettingsChanged, DismissFacilityWarning, RemoveUnresolvedFacilityAssignments, LoadMismatchedSites, DiscardMismatchedSites, SetPrecisionSlope, UndoSiteGeometry, RedoSiteGeometry, SetUniformRamp, SetRectangleDimensions, RotateSiteShape, CaptureBlueprintSite, CaptureBlueprintProject, PlaceBlueprint, SampleBlueprintHeight, BeginBlueprintReference, SurveyTerrainSection, BeginSectionReference, ApplySectionEdit, RotateSiteWheel, RotateBlueprintWheel };
 enum class PickMode { DrawSite, Sample, None, InspectBuilding, SampleSitePointTarget, BlueprintReference, SectionReference };
 struct Command { Action action; float value = 0; uint64_t generation = 0; uint64_t projectId = 0; unsigned pointIndex = 0; uint32_t sitePointSelectionMask=0; Point point{}; bool allSitePoints=false; char text[MaxSavedNameBytes+1]{}; unsigned slopeTargetIndex=0; bool slopeDegrees=false; double slopeValue=0.0; uint64_t expectedRevision=0, expectedNamedProjectId=0; double rampCrossValue=0.0; std::array<double,MaxSitePoints> rampSideGrades{}; double dimensionsLength=0.0, dimensionsWidth=0.0, rotationDegrees=0.0; std::shared_ptr<const blueprints::Blueprint> blueprint{}; blueprints::Placement blueprintPlacement{}; uint64_t blueprintRequest=0; bool blueprintDirect=false; char blueprintProjectName[MaxSavedNameBytes+1]{}; terrain_section::SurveyRequest sectionRequest{}; terrain_section::Edit sectionEdit{}; bool sectionPointEdit=false; uint64_t sectionPickRequest=0; };
 struct NamedProjectBrief { uint64_t id=0; char name[MaxSavedNameBytes+1]{}; unsigned facilityCount=0; };
@@ -103,6 +103,7 @@ struct Snapshot {
     std::optional<Point> blueprintPickedReference;
     std::shared_ptr<const blueprints::Blueprint> blueprintPreview;
     blueprints::Placement blueprintPreviewPlacement{};
+    uint64_t blueprintPreviewRequest=0;
     bool blueprintSuccess=false;
     terrain_section::SurveyRequest sectionResponse{};
     std::shared_ptr<const terrain_section::Survey> sectionSurvey;
@@ -114,6 +115,8 @@ struct Snapshot {
 extern const TsmHost* host;
 extern std::atomic<bool> panelOpen, mouseCapture, keyboardCapture, leftRelease, mapPickCapture, escapeCapture;
 extern std::atomic<uint64_t> tableWheelCaptureUntilMs;
+// Suppress native camera axes for a consumed rotation wheel event.
+extern std::atomic<uint64_t> rotationWheelCaptureUntilMs;
 bool LeftTaken();
 bool InstallRuntime();
 void ClearInputLatches();

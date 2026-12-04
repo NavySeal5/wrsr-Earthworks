@@ -1,6 +1,6 @@
 Plan and schedule terrain work as editable Sites inside named Projects. Preview terrain changes, set target heights at individual points, and assign Earthworks facilities to provide machine capacity. Plan platforms, embankments, cuttings, and terrain for roads and railways with precise planning tools.
 
-[b]Supported languages:[/b] Deutsch (German), English, Русский (Russian).
+[b]Supported languages:[/b] Deutsch (German), English (default), Русский (Russian).
 
 [h2]FEATURES[/h2]
 [list]
@@ -11,11 +11,13 @@ Plan and schedule terrain work as editable Sites inside named Projects. Preview 
 [*]Save and reload Projects, Sites, facility assignments, and work progress.
 [*]View slopes in degrees and percent. Revise planning changes with Undo and Redo.
 [*][b]Dimensions Editor:[/b] Set exact length, width and heading for rectangular Sites, or rotate polygons.
-[*][b]Slope Editor:[/b] Set precise point slopes. Use the Grading Editor for longitudinal and transverse slopes, level or sloping platforms, and individual side slopes.
+[*][b]Slope Editor:[/b] Set precise point slopes. Use the Grading Editor for longitudinal and transverse slopes, level or sloping platforms, and individual side slopes, including mixed cut and fill along one edge.
 [*][b]Terrain Cross Section Editor:[/b] Compare existing and planned terrain along longitudinal, transverse or custom sections. Edit profile points or individual planning points.
-[*]Duplicate Sites or entire Projects without copying work progress or facility assignments.
+[*]Duplicate a saved Site directly on the map or duplicate an entire Project without copying work progress or facility assignments.
 [*][b]Blueprint Library:[/b] Save, preview, organise, import, export and share Site and Project templates across maps and saves.
-[*]Place templates on the map or specify exact coordinates, heading and absolute or relative heights.
+[*]Place templates directly on the map or confirm exact coordinates, heading and height reference separately. Relative heights are the default.
+[*]Rotate editable Sites, direct copies and templates during placement with Ctrl + mouse wheel (5° per step). Use minus and plus for precise numeric adjustments.
+[*]Compact, resizable Site Editor and automatic temporary window collapse during map placement.
 [*]Persistent interface language selection, plus native facility names and descriptions.
 [/list]
 

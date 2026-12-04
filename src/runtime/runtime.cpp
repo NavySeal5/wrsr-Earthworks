@@ -39,6 +39,7 @@ namespace ew {
 const TsmHost* host = nullptr;
 std::atomic<bool> panelOpen{false}, mouseCapture{false}, keyboardCapture{false}, leftRelease{false}, mapPickCapture{false}, escapeCapture{false};
 std::atomic<uint64_t> tableWheelCaptureUntilMs{0};
+std::atomic<uint64_t> rotationWheelCaptureUntilMs{0};
 namespace {
 // Native terrain sampling varies by a few millimeters between reads. Keep
 // terrain review protection while allowing this observed readback jitter.
@@ -58,6 +59,7 @@ uint64_t selectedProjectId=0;
 uint64_t editingSiteId=0;
 uint64_t blueprintPickRequest=0;
 Command blueprintDirectCommand{};
+precision_dimensions::WheelRevisionChain wheelRevisionChain{};
 Command sectionPickCommand{};
 unsigned selectedSitePointIndex=0;
 uint32_t selectedSitePointsMask=1;
@@ -631,6 +633,8 @@ void DiscardSiteDraft()
 void ResetWorld()
 {
     const auto generation = current.generation+1;
+    rotationWheelCaptureUntilMs.store(0,std::memory_order_release);
+    wheelRevisionChain={};
     current = Snapshot{}; current.generation = generation;blueprintPickRequest=0;blueprintDirectCommand={};sectionPickCommand={};
     siteActionErrors.clear();
     lastCompletionChecks.clear();activatedThisFrame.clear();
@@ -924,18 +928,29 @@ void CancelSectionReference(const char* message)
 void Process(const Command& command)
 {
     if (command.generation != current.generation || !current.ready) return;
+    if(command.action!=Action::RotateSiteWheel)wheelRevisionChain={};
     if (pendingTerrainState && command.action!=Action::LoadMismatchedSites
         && command.action!=Action::DiscardMismatchedSites) {
         if(command.blueprintRequest){current.blueprintRequest=command.blueprintRequest;current.blueprintSuccess=false;current.blueprintMessage="Resolve the existing save-state review first.";}
         return;
     }
+    if(command.action==Action::RotateBlueprintWheel){
+        if(current.mode==PickMode::BlueprintReference&&current.blueprintPreview
+            &&command.blueprintRequest==blueprintPickRequest&&command.blueprintRequest!=0
+            &&std::isfinite(command.rotationDegrees)){
+            auto& at=blueprintDirectCommand.blueprintPlacement;
+            if(blueprints::RotatePlacement(at,command.rotationDegrees))current.blueprintPreviewPlacement=at;
+        }
+        return;
+    }
+    if(command.action==Action::RotateSiteWheel&&current.mode!=PickMode::None)return;
     // A different existing map tool cancels this temporary reference pick,
     // without modifying the saved Blueprint or the current plan.
     if(current.mode==PickMode::BlueprintReference&&command.action!=Action::Pick
         &&command.action!=Action::CancelPick&&command.action!=Action::CloseSiteEditor){
         current.mode=PickMode::None;current.blueprintRequest=blueprintPickRequest;
         current.blueprintSuccess=false;current.blueprintMessage="Reference pick cancelled by another tool.";
-        blueprintPickRequest=0;blueprintDirectCommand={};current.blueprintPreview.reset();
+        blueprintPickRequest=0;blueprintDirectCommand={};current.blueprintPreview.reset();current.blueprintPreviewRequest=0;
     }
     if(current.mode==PickMode::SectionReference&&command.action!=Action::Pick&&command.action!=Action::CancelPick)
         CancelSectionReference("Section reference selection cancelled.");
@@ -957,6 +972,7 @@ void Process(const Command& command)
         break;
     }
     switch(command.action) {
+    case Action::RotateBlueprintWheel: break; // Handled before map-tool cancellation.
     case Action::SurveyTerrainSection: {
         current.sectionResponse=command.sectionRequest;current.sectionSurvey.reset();
         const auto* plan=SectionSite(command);const auto& key=command.sectionRequest.key;
@@ -991,7 +1007,7 @@ void Process(const Command& command)
     case Action::BeginBlueprintReference:
         current.blueprintCapture.reset();current.blueprintSampledHeight.reset();current.blueprintPickedReference.reset();
         if(!command.blueprint||current.mode!=PickMode::None||creatingSite){current.blueprintRequest=command.blueprintRequest;current.blueprintSuccess=false;current.blueprintMessage="Finish the current Site tool before picking a reference.";break;}
-        blueprintPickRequest=command.blueprintRequest;blueprintDirectCommand=command;current.blueprintPreview=command.blueprint;current.blueprintPreviewPlacement=command.blueprintPlacement;current.mode=PickMode::BlueprintReference;
+        blueprintPickRequest=command.blueprintRequest;current.blueprintPreviewRequest=blueprintPickRequest;blueprintDirectCommand=command;current.blueprintPreview=command.blueprint;current.blueprintPreviewPlacement=command.blueprintPlacement;current.mode=PickMode::BlueprintReference;
         Message(command.blueprintDirect?"Click the terrain to place the planning.":"Click the terrain to set the Blueprint reference point.");break;
     case Action::CaptureBlueprintSite:
     case Action::CaptureBlueprintProject:
@@ -1122,7 +1138,7 @@ void Process(const Command& command)
         break;
     }
     case Action::CloseSiteEditor:
-        if(current.mode==PickMode::BlueprintReference){current.mode=PickMode::None;current.blueprintRequest=blueprintPickRequest;current.blueprintSuccess=false;current.blueprintMessage="Reference pick cancelled.";blueprintPickRequest=0;blueprintDirectCommand={};current.blueprintPreview.reset();}
+        if(current.mode==PickMode::BlueprintReference){current.mode=PickMode::None;current.blueprintRequest=blueprintPickRequest;current.blueprintSuccess=false;current.blueprintMessage="Reference pick cancelled.";blueprintPickRequest=0;blueprintDirectCommand={};current.blueprintPreview.reset();current.blueprintPreviewRequest=0;}
         if(creatingSite) {DiscardSiteDraft();Message("New Site draft discarded because its editor was closed.");}
         else {siteEditorOpen=false;RefreshProjectStatus();}
         break;
@@ -1151,7 +1167,7 @@ void Process(const Command& command)
         else if(current.mode==PickMode::SampleSitePointTarget) Message("Point height sampling cancelled.");
         else if(current.mode==PickMode::DrawSite) Message("Site drawing paused. The current points are kept.");
         else if(current.mode==PickMode::InspectBuilding) Message("Facility picking cancelled.");
-        else if(current.mode==PickMode::BlueprintReference){current.blueprintRequest=blueprintPickRequest;current.blueprintSuccess=false;current.blueprintMessage="Reference pick cancelled.";blueprintPickRequest=0;blueprintDirectCommand={};current.blueprintPreview.reset();}
+        else if(current.mode==PickMode::BlueprintReference){current.blueprintRequest=blueprintPickRequest;current.blueprintSuccess=false;current.blueprintMessage="Reference pick cancelled.";blueprintPickRequest=0;blueprintDirectCommand={};current.blueprintPreview.reset();current.blueprintPreviewRequest=0;}
         current.mode=PickMode::None;
         break;
     case Action::FinishSite: {
@@ -1187,14 +1203,14 @@ void Process(const Command& command)
                 auto place=blueprintDirectCommand;place.action=Action::PlaceBlueprint;
                 place.blueprintPlacement=blueprints::AtReference(*place.blueprint,place.blueprintPlacement,p);
                 current.mode=PickMode::None;Process(place);
-                if(current.blueprintSuccess){blueprintPickRequest=0;blueprintDirectCommand={};current.blueprintPreview.reset();}
+                if(current.blueprintSuccess){blueprintPickRequest=0;blueprintDirectCommand={};current.blueprintPreview.reset();current.blueprintPreviewRequest=0;}
                 else {
                     // A rejected placement is non-mutating; keep the cursor tool active.
                     current.mode=PickMode::BlueprintReference;current.blueprintRequest=blueprintPickRequest;
                 }
             }else{
                 current.blueprintRequest=blueprintPickRequest;blueprintPickRequest=0;blueprintDirectCommand={};current.blueprintSuccess=true;
-                current.blueprintPickedReference=p;current.blueprintPreview.reset();current.blueprintMessage="Reference set. Check the preview and place the Blueprint.";
+                current.blueprintPickedReference=p;current.blueprintPreview.reset();current.blueprintPreviewRequest=0;current.blueprintMessage="Reference set. Check the preview and place the Blueprint.";
                 current.mode=PickMode::None;
             }
             break;
@@ -1451,11 +1467,18 @@ pick_done:
         history.Commit(current.plan); current.plan = Plan{}; current.mode = PickMode::None;
         Changed(); Message("Preview cleared. Select area to begin again."); break;
     case Action::SetRectangleDimensions:
-    case Action::RotateSiteShape: {
-        // Same edit/history eligibility and stale-command contract as SetUniformRamp.
+    case Action::RotateSiteShape:
+    case Action::RotateSiteWheel: {
+        // Numeric edits require an exact revision. Relative wheel events can follow
+        // only prior wheel edits of this exact Site, pivot and world.
+        const bool wheel=command.action==Action::RotateSiteWheel;
+        const auto beforeRevision=current.revision;
+        const bool revisionMatches=command.expectedRevision==beforeRevision||
+            (wheel&&wheelRevisionChain.Matches(command.generation,command.expectedNamedProjectId,command.projectId,
+                command.pointIndex,beforeRevision,command.expectedRevision));
         auto editable=HistorySite();
         if(!editable.context||!editable.plan||command.projectId!=editable.context->site
-            ||command.expectedNamedProjectId!=editable.context->project||command.expectedRevision!=current.revision
+            ||command.expectedNamedProjectId!=editable.context->project||!revisionMatches
             ||current.mode!=PickMode::None) {Message("Site changed or is not eligible for precision geometry editing.");break;}
         const bool rectangle=command.action==Action::SetRectangleDimensions;
         auto result=rectangle
@@ -1488,6 +1511,8 @@ pick_done:
         ClearSiteActionError(command.projectId);
         if(editable.saved){++current.revision;projectSchedulerDirty=true;RefreshProjectStatus();}
         else Changed();
+        if(wheel)wheelRevisionChain.Record(command.generation,command.expectedNamedProjectId,command.projectId,
+            command.pointIndex,beforeRevision,current.revision);
         Message(rectangle?"Site dimensions updated; terrain unchanged.":"Site rotated; terrain unchanged.");
         break;
     }
@@ -2272,7 +2297,7 @@ void Tick()
         }
         if (before && before->complete && (command.action<=Action::ReviewResumeProject||command.action==Action::SetPrecisionSlope
             ||command.action==Action::UndoSiteGeometry||command.action==Action::RedoSiteGeometry||command.action==Action::SetUniformRamp
-            ||command.action==Action::SetRectangleDimensions||command.action==Action::RotateSiteShape)) {
+            ||command.action==Action::SetRectangleDimensions||command.action==Action::RotateSiteShape||command.action==Action::RotateSiteWheel)) {
             optional_debug::Run(true,[&](){
             Plan check=*before;
             if (SamplePlan(&check)) {
@@ -2494,8 +2519,8 @@ bool HKeyDown(void* self,int key) { const bool value=keyDown(self,key); return k
 bool HKeyPress(void* self,int key) { const bool value=keyPress(self,key); return keyboardCapture || escapeCapture ? false:value; }
 bool HButtonDown(void* self,char* binding) { const bool value=buttonDown(self,binding); return keyboardCapture || escapeCapture ? false:value; }
 bool HButtonPress(void* self,char* binding) { const bool value=buttonPress(self,binding); return keyboardCapture || escapeCapture ? false:value; }
-float HAxis(void* self,char* binding,int* out,float a,float b) { const float value=axis(self,binding,out,a,b); return keyboardCapture || escapeCapture || GetTickCount64()<=tableWheelCaptureUntilMs.load(std::memory_order_acquire) ? 0:value; }
-float* HRelative(void* self,float* out) { auto* value=relative(self,out); if (mouseCapture||GetTickCount64()<=tableWheelCaptureUntilMs.load(std::memory_order_acquire)) out[0]=out[1]=out[2]=0; return value; }
+float HAxis(void* self,char* binding,int* out,float a,float b) { const float value=axis(self,binding,out,a,b); return keyboardCapture || escapeCapture || (GetTickCount64()<=tableWheelCaptureUntilMs.load(std::memory_order_acquire)||GetTickCount64()<=rotationWheelCaptureUntilMs.load(std::memory_order_acquire)) ? 0:value; }
+float* HRelative(void* self,float* out) { auto* value=relative(self,out); if (mouseCapture||(GetTickCount64()<=tableWheelCaptureUntilMs.load(std::memory_order_acquire)||GetTickCount64()<=rotationWheelCaptureUntilMs.load(std::memory_order_acquire))) out[0]=out[1]=out[2]=0; return value; }
 struct Import { const char* symbol; void* detour; void** original; };
 Import imports[] = {
     {"?GetMouseLeftPress@C3D_INPUT@@QEAA_NXZ",reinterpret_cast<void*>(HLeftPress),reinterpret_cast<void**>(&leftPress)},
@@ -2545,6 +2570,15 @@ const Snapshot& ReadSnapshot()
 bool Enqueue(Command command)
 {
     std::lock_guard<std::mutex> lock(dataMutex);
+    if(!commands.empty()&&(command.action==Action::RotateSiteWheel||command.action==Action::RotateBlueprintWheel)){
+        auto& last=commands.back();
+        if(last.action==command.action&&last.generation==command.generation&&last.projectId==command.projectId
+            &&last.expectedNamedProjectId==command.expectedNamedProjectId&&last.expectedRevision==command.expectedRevision
+            &&last.pointIndex==command.pointIndex&&last.blueprintRequest==command.blueprintRequest
+            &&((last.rotationDegrees>0&&command.rotationDegrees>0)||(last.rotationDegrees<0&&command.rotationDegrees<0))){
+            last.rotationDegrees+=command.rotationDegrees;return true;
+        }
+    }
     if(commands.size()>=64)return false;
     commands.push_back(std::move(command));return true;
 }

@@ -45,6 +45,53 @@ int main() {
         const auto row=Calculate(600,ew::ui_style_metrics::ModeGap,100,4);
         assert(row.columns==4&&std::abs(row.width*4+3*ew::ui_style_metrics::ModeGap-600)<0.01f);++styleChecks;
     }
+    // Precision controls must fit as one minus / input / plus group at every width.
+    unsigned stepChecks=0;
+    auto stepCheck=[&](bool ok){assert(ok);++stepChecks;};
+    using ew::ui_style_metrics::PrecisionStepLayout;
+    using ew::ui_style_metrics::PrecisionStep;
+    for(int w=1;w<=1000;++w)for(float preferred:{125.0f,171.0f,1000.0f}){
+        const auto l=PrecisionStepLayout(static_cast<float>(w),preferred);
+        stepCheck(l.button>0&&l.button<=24.0f&&l.input>0&&l.gap>=0&&l.gap<=4.0f);
+        stepCheck(std::abs(2*(l.button+l.gap)+l.input-std::min(static_cast<float>(w),preferred))<0.001f);
+        if(w>=171&&preferred>=171)stepCheck(l.input>=115.0f);
+    }
+    for(double step:{0.1,1.0}){
+        for(int i=-1000;i<=1000;++i){
+            const double x=i*step;
+            const double up=PrecisionStep(x,step,1);
+            const double down=PrecisionStep(x,step,-1);
+            stepCheck(up==(i+1)*step&&down==(i-1)*step);
+            stepCheck(PrecisionStep(up,step,-1)==x&&PrecisionStep(down,step,1)==x);
+        }
+        for(double x:{-123.456789,0.0123456789,3.456789,89.9999,1234.56789}){
+            stepCheck(PrecisionStep(x,step,1)==x+step);
+            stepCheck(PrecisionStep(x,step,-1)==x-step);
+        }
+        double x=0;
+        for(int i=0;i<100;++i)x=PrecisionStep(x,step,1);
+        for(int i=0;i<100;++i)x=PrecisionStep(x,step,-1);
+        stepCheck(x==0.0);
+        // Negative inputs remain available. Existing validators own domain rules.
+        stepCheck(PrecisionStep(0.0,step,-1)==-step);
+    }
+    // Blueprint reference fields must leave space for the complete translated label.
+    unsigned referenceChecks=0;
+    auto referenceCheck=[&](bool ok){assert(ok);++referenceChecks;};
+    using ew::ui_style_metrics::LabeledInputLayout;
+    for(int w=1;w<=1000;++w)for(float label:{60.0f,180.0f,260.0f,400.0f,800.0f})for(float gap:{4.0f,8.0f}){
+        const float available=static_cast<float>(w),preferred=available*0.65f;
+        const auto row=LabeledInputLayout(available,preferred,label,gap,116.0f);
+        referenceCheck(row.width>0&&row.width<=available);
+        if(row.stacked){referenceCheck(row.width==available);referenceCheck(available-label-gap-1.0f<std::min(available,116.0f));}
+        else{referenceCheck(row.width+label+gap<=available);referenceCheck(row.width<=std::max(1.0f,preferred));}
+    }
+    const auto russian=LabeledInputLayout(700,455,260,4,116);
+    referenceCheck(!russian.stacked&&russian.width==435);
+    const auto narrow=LabeledInputLayout(350,227,260,4,116);
+    referenceCheck(narrow.stacked&&narrow.width==350);
+    std::printf("blueprint_reference_layout: %u assertions passed\n",referenceChecks);
+    std::printf("precision_step_controls: %u assertions passed\n",stepChecks);
     std::printf("ui_style_metrics: %u assertions passed\n",styleChecks);
     std::printf("mode_button_layout: %d assertions passed\n",checks);
 }

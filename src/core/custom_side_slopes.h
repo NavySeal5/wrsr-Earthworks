@@ -34,6 +34,10 @@ struct Profile {
     std::vector<Side> sides;
     std::vector<std::vector<V>> crownPieces;
     double crownArea=0;
+    bool mixedDirections=false;
+    double mixedMaxGrade=0;
+    double mixedBoundaryRate=0;
+
 };
 inline double Along(const Frame& f,V q){return Dot(q-f.a,f.u)/f.length;}
 inline double Inward(const Frame& f,V q){return Dot(q-f.a,f.n);}
@@ -82,6 +86,143 @@ template<class Field> inline std::vector<V> Clip(const std::vector<V>& in,Field 
         if(fb>=0)out.push_back(b);
         a=b;fa=fb;
     }return out;
+}
+// The mixed envelope is expressed relative to the virtual crown. Each
+// normal ray uses the sign of its local foot, not the sign of the whole edge.
+inline double FootDelta(const Profile& m,const Side& s,double t){
+    return FootAt(s.feet,t)-m.crown.At(s.frame.a+s.frame.u*(t*s.frame.length));
+}
+inline double MixedResidual(const Profile& m,const Side& s,V q){
+    const double d=FootDelta(m,s,Along(s.frame,q));
+    const double run=std::max(0.0,Inward(s.frame,q));
+    const double grade=m.requested[s.edge],normal=Dot(m.crown.gradient,s.frame.n);
+    if(d>0)return std::max(0.0,d-(grade+normal)*run);
+    if(d<0)return std::min(0.0,d+(grade-normal)*run);
+    return 0;
+}
+inline bool CrownSeam(const Profile& m,const Side& s,V q){
+    if(!m.mixedDirections)return s.grade!=0&&std::abs(RampAt(s,q)-m.crown.At(q))<=1e-5;
+    const double d=FootDelta(m,s,Along(s.frame,q));
+    if(std::abs(d)<=eps)return false;
+    const double rate=m.requested[s.edge]+(d>0?1:-1)*Dot(m.crown.gradient,s.frame.n);
+    return std::abs(std::abs(d)-rate*Inward(s.frame,q))<=1e-5;
+}
+// Break at sampled foot knots and at the exact zero crossings of the
+// piecewise-linear foot/crown difference. Also cover projected extensions.
+inline std::vector<double> MixedCuts(const Profile& m,const Side& s,const std::vector<V>& poly){
+    double lo=Along(s.frame,poly.front()),hi=lo;
+    for(V q:poly){lo=std::min(lo,Along(s.frame,q));hi=std::max(hi,Along(s.frame,q));}
+    std::vector<double> cuts{lo};for(const auto& k:s.feet)if(k.t>lo&&k.t<hi)cuts.push_back(k.t);cuts.push_back(hi);
+    std::vector<double> split;
+    for(size_t i=0;i+1<cuts.size();++i){const double a=cuts[i],b=cuts[i+1];split.push_back(a);
+        const double da=FootDelta(m,s,a),db=FootDelta(m,s,b);
+        if((da<0&&db>0)||(da>0&&db<0))split.push_back(a+(b-a)*da/(da-db));
+    }
+    split.push_back(hi);return split;
+}
+inline bool FindMixedCrown(Profile& m){
+    m.crownPieces={m.polygon};
+    for(const auto& side:m.sides){
+        std::vector<std::vector<V>> next;
+        for(const auto& poly:m.crownPieces){
+            const auto cuts=MixedCuts(m,side,poly);
+            for(size_t i=0;i+1<cuts.size();++i){const double a=cuts[i],b=cuts[i+1];if(b<=a)continue;
+                auto v=Clip(poly,[&](V q){return Along(side.frame,q)-a;});
+                v=Clip(v,[&](V q){return b-Along(side.frame,q);});
+                const double da=FootDelta(m,side,a),db=FootDelta(m,side,b);
+                const double sign=(da+db)>0?1:-1;
+                if(std::max(std::abs(da),std::abs(db))>eps){
+                    const double rate=m.requested[side.edge]+sign*Dot(m.crown.gradient,side.frame.n);
+                    v=Clip(v,[&](V q){return rate*Inward(side.frame,q)-sign*(da+(db-da)*(Along(side.frame,q)-a)/(b-a));});
+                }
+                if(v.size()>=3&&std::abs(Area(v))>eps)next.push_back(std::move(v));
+            }
+        }
+        m.crownPieces=std::move(next);if(m.crownPieces.empty())return false;
+    }
+    m.crownArea=0;for(const auto& poly:m.crownPieces)m.crownArea+=std::abs(Area(poly));
+    return std::isfinite(m.crownArea)&&m.crownArea>eps;
+}
+inline double MixedEnvelope(const Profile& m,V q){
+    double cut=0,fill=0;
+    for(const auto& side:m.sides){const double d=MixedResidual(m,side,q);cut=std::max(cut,d);fill=std::min(fill,d);}
+    return m.crown.At(q)+cut+fill;
+}
+// A compatible boundary already has its own ramp as the dominant demand.
+// Test each pair at every projected foot knot and sign crossing. Between
+// knots, the signed clamped ramp cannot exceed the linear own-foot bound
+// if both ends satisfy it. This avoids applying correction to valid joins.
+inline bool MixedBoundaryCompatible(const Profile& m,const Side& a,const Side& b){
+    const V x=a.frame.a,y=x+a.frame.u*a.frame.length;
+    auto ts=MixedCuts(m,a,{x,y});
+    const double t0=Along(b.frame,x),t1=Along(b.frame,y);
+    if(std::abs(t1-t0)>eps)for(double k:MixedCuts(m,b,{x,y})){
+        const double t=(k-t0)/(t1-t0);if(t>0&&t<1)ts.push_back(t);
+    }
+    for(double t:ts){const V q=x+(y-x)*t;
+        const double own=FootDelta(m,a,t),other=MixedResidual(m,b,q);
+        if(other<std::min(0.0,own)-1e-6||other>std::max(0.0,own)+1e-6)return false;
+    }
+    return true;
+}
+// Check whether opposing active ramp pieces intersect in a positive-area
+// region. If not, the actual envelope is just one ramp or the crown.
+inline bool MixedOpposingOverlap(const Profile& m){
+    std::vector<std::vector<V>> cut,fill;
+    for(const auto& side:m.sides){const auto knots=MixedCuts(m,side,m.polygon);
+        for(size_t i=0;i+1<knots.size();++i){const double a=knots[i],b=knots[i+1];if(b<=a)continue;
+            const double da=FootDelta(m,side,a),db=FootDelta(m,side,b);
+            if(std::max(std::abs(da),std::abs(db))<=eps)continue;
+            const double sign=(da+db)>0?1:-1;
+            const double rate=m.requested[side.edge]+sign*Dot(m.crown.gradient,side.frame.n);
+            auto v=Clip(m.polygon,[&](V q){return Along(side.frame,q)-a;});
+            v=Clip(v,[&](V q){return b-Along(side.frame,q);});
+            v=Clip(v,[&](V q){return sign*(da+(db-da)*(Along(side.frame,q)-a)/(b-a))-rate*Inward(side.frame,q);});
+            if(v.size()<3||std::abs(Area(v))<=eps)continue;
+            auto& opposite=sign>0?fill:cut;
+            for(const auto& other:opposite){auto intersection=v;const double orientation=Area(other)>0?1:-1;
+                for(size_t j=0;j<other.size()&&!intersection.empty();++j){const V start=other[j],edge=other[(j+1)%other.size()]-start;
+                    intersection=Clip(intersection,[&](V q){return orientation*inward_slope::Cross(edge,q-start);});}
+                if(intersection.size()>=3&&std::abs(Area(intersection))>eps)return true;
+            }
+            (sign>0?cut:fill).push_back(std::move(v));
+        }
+    }
+    return false;
+}
+// A mixed overlap can create incompatible extrapolated ramps at another
+// selected boundary. Limit that extrapolation using the original ground
+// and distance to the nearest selected segment. The limit is derived from
+// the field's Lipschitz bound, not an arbitrary setback or slope cap.
+inline double SegmentDistance(const Side& s,V q){
+    const V foot=s.frame.a+s.frame.u*(std::clamp(Along(s.frame,q),0.0,1.0)*s.frame.length);
+    return Len(q-foot);
+}
+inline void MixedBounds(const Plan& p,Profile& m){
+    const double crown=Len(m.crown.gradient);double ramp=0;
+    for(const auto& s:m.sides){
+        double tangent=0;
+        for(size_t i=1;i<s.feet.size();++i){const auto& a=s.feet[i-1];const auto& b=s.feet[i];
+            tangent=std::max(tangent,std::abs((b.height-a.height)/((b.t-a.t)*s.frame.length)));}
+        const double g=m.requested[s.edge];
+        ramp=std::max(ramp,std::hypot(g,tangent));
+    }
+    m.mixedMaxGrade=std::max(crown,ramp);
+    if(m.sides.size()<2)return;
+    const double raw=MixedOpposingOverlap(m)?2*ramp+crown:m.mixedMaxGrade;
+    m.mixedMaxGrade=raw;
+    bool compatible=true;
+    for(size_t i=0;i<m.sides.size();++i)for(size_t j=i+1;j<m.sides.size();++j)
+        compatible=compatible&&MixedBoundaryCompatible(m,m.sides[i],m.sides[j])&&MixedBoundaryCompatible(m,m.sides[j],m.sides[i]);
+    if(compatible)return;
+    double dx=0,dz=0;
+    for(int z=0;z<GridSide;++z)for(int x=0;x<GridSide;++x){const size_t i=static_cast<size_t>(z*GridSide+x);
+        if(x<GridCells)dx=std::max(dx,std::abs(double(p.ground[i+1])-p.ground[i])*GridCells/p.Width());
+        if(z<GridCells)dz=std::max(dz,std::abs(double(p.ground[i+GridSide])-p.ground[i])*GridCells/p.Depth());
+    }
+    const double ground=std::hypot(dx,dz);
+    m.mixedBoundaryRate=raw+ground;
+    m.mixedMaxGrade=std::max(raw,ground+m.mixedBoundaryRate);
 }
 inline bool Compatible(const Side& a,const Side& b){
     std::vector<double> ts{0,1};for(const auto& k:a.feet)ts.push_back(k.t);
@@ -138,14 +279,26 @@ inline Profile Build(const Plan& p,const Grades& grades){
             // Sub-millimetre differences from float plane reconstruction are not a direction change.
             if(std::abs(delta)<=0.001)continue;
             const int direction=delta>0?1:-1;
-            if(sign&&sign!=direction)return fail(Status::FootCrossesCrown);
+            if(sign&&sign!=direction)m.mixedDirections=true;
             sign=direction;
         }
-        if(sign){if(commonSign&&commonSign!=sign)return fail(Status::MixedDirections);commonSign=sign;}
+        if(sign){if(commonSign&&commonSign!=sign)m.mixedDirections=true;commonSign=sign;}
         s.grade=sign*grades[i];
-        if(sign&&sign*(s.grade-Dot(m.crown.gradient,s.frame.n))<=eps)return fail(Status::Unreachable);
         m.sides.push_back(std::move(s));
     }
+    if(m.mixedDirections){
+        for(const auto& side:m.sides){
+            const double normal=Dot(m.crown.gradient,side.frame.n),g=m.requested[side.edge];
+            for(double t:MixedCuts(m,side,m.polygon)){
+                const double d=FootDelta(m,side,t);
+                if(std::abs(d)>eps&&g+(d>0?1:-1)*normal<=eps)return fail(Status::Unreachable);
+            }
+        }
+        if(!FindMixedCrown(m))return fail(Status::NoCrown);
+        MixedBounds(p,m);m.status=Status::Ok;return m;
+    }
+    for(const auto& side:m.sides)if(side.grade!=0){const double sign=side.grade>0?1:-1;
+        if(sign*(side.grade-Dot(m.crown.gradient,side.frame.n))<=eps)return fail(Status::Unreachable);}
     for(size_t i=0;i<m.sides.size();++i)for(size_t j=i+1;j<m.sides.size();++j){
         // A zero-height edge imposes no extra ramp. Other edges can meet it
         // only if they leave its foot at the crown height.
@@ -156,11 +309,20 @@ inline Profile Build(const Plan& p,const Grades& grades){
     m.status=Status::Ok;return m;
 }
 inline bool Selected(const Profile& m,unsigned edge){return edge<m.requested.size()&&m.requested[edge]>0;}
-inline bool TargetAt(const Profile& m,V q,float* out){
+inline bool TargetAt(const Profile& m,V q,float* out,const Plan& plan){
     // Caller Plan::TargetAt uses the original polygon membership test.
     if(!out||m.status!=Status::Ok||!std::isfinite(q.x)||!std::isfinite(q.z))return false;
     double h=m.crown.At(q);
-    for(const auto& s:m.sides){if(!s.grade)continue;const double r=RampAt(s,q);h=s.grade>0?std::min(h,r):std::max(h,r);}
+    if(m.mixedDirections){
+        h=MixedEnvelope(m,q);
+        if(m.mixedBoundaryRate>0){
+            double distance=std::numeric_limits<double>::infinity();
+            for(const auto& s:m.sides)distance=std::min(distance,SegmentDistance(s,q));
+            float ground=0;if(!plan.GroundAt(static_cast<float>(q.x),static_cast<float>(q.z),&ground))return false;
+            const double limit=m.mixedBoundaryRate*distance;
+            h=std::clamp(h,double(ground)-limit,double(ground)+limit);
+        }
+    }else for(const auto& s:m.sides){if(!s.grade)continue;const double r=RampAt(s,q);h=s.grade>0?std::min(h,r):std::max(h,r);}
     if(!std::isfinite(h)||std::abs(h)>=100000)return false;
     *out=static_cast<float>(h);return true;
 }
@@ -168,6 +330,7 @@ inline bool TargetAt(const Profile& m,V q,float* out){
 // crown or ramp gradient (conservative for inactive ramp pieces). The original
 // smoothstep/native interpolation is not included, just as on the legacy path.
 inline double MaxGrade(const Profile& m){
+    if(m.mixedDirections)return m.mixedMaxGrade;
     double result=Len(m.crown.gradient);
     for(const auto& s:m.sides)if(s.grade!=0)for(size_t i=1;i<s.feet.size();++i){
         const auto& a=s.feet[i-1];const auto& b=s.feet[i];

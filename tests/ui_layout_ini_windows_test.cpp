@@ -31,8 +31,13 @@ int main(){
     ew::LoadGlobalSettings();assert(loc::CurrentLanguage()==loc::Language::English);
     const ew::ui_layout::Layout defaults{};
     assert(ew::GetUiLayout()==defaults&&ew::BoundaryDebugEnabled());
+    assert(defaults.editor.w==500&&defaults.settings.w==500&&defaults.settings.h==500);
+    assert(WritePrivateProfileStringW(L"ui_layout",L"editor_w",L"580",ini.c_str()));
+    ew::LoadGlobalSettings();assert(ew::GetUiLayout().editor.w==580);
+    assert(WritePrivateProfileStringW(L"ui_layout",L"editor_w",L"420",ini.c_str()));
+    ew::LoadGlobalSettings();assert(ew::GetUiLayout().editor.w==420);
     assert(ew::ConstructionSpeedMultiplier()==1.25f);
-    auto edited=defaults;edited.projects={120,90,850,650};edited.editor={40,80,900,850};edited.dimensions={800,120,730,660};edited.blueprints={500,100,810,850};edited.section={710,120,840,910};edited.pointHeight=330;edited.columns={350,110,220};
+    auto edited=defaults;edited.projects={120,90,850,650};edited.editor={40,80,900,850};edited.dimensions={800,120,730,660};edited.blueprints={500,100,810,850};edited.section={710,120,840,910};edited.settings={900,130,650,470};edited.pointHeight=330;edited.columns={350,110,220};
     ew::SetUiLayout(edited);
     assert(ew::GetUiLayout()==edited);
     ew::LoadGlobalSettings();assert(ew::GetUiLayout()==edited&&ew::BoundaryDebugEnabled());
@@ -42,6 +47,8 @@ int main(){
     assert(GetPrivateProfileIntW(L"ui_layout",L"dimensions_w",0,ini.c_str())==730);
     assert(GetPrivateProfileIntW(L"ui_layout",L"blueprints_w",0,ini.c_str())==810);
     assert(GetPrivateProfileIntW(L"ui_layout",L"section_w",0,ini.c_str())==840);
+    assert(GetPrivateProfileIntW(L"ui_layout",L"settings_w",0,ini.c_str())==650);
+    assert(GetPrivateProfileIntW(L"ui_layout",L"settings_x",0,ini.c_str())==900);
     ew::SetUiLayout(defaults);ew::LoadGlobalSettings();assert(ew::GetUiLayout()==defaults);
     assert(GetPrivateProfileIntW(L"earthworks",L"construction_speed_percent",0,ini.c_str())==125);
     std::puts("UI layout INI: isolated Win32 save/load/reset and existing settings PASS");

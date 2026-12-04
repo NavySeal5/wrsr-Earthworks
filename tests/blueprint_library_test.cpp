@@ -100,7 +100,7 @@ int main(int argc,char** argv){
         Check(renamed2.added->path.filename().u8string().find(std::string(loc::Tr("name.blueprint"))+" - ")==0);
         named.action=bp::FileAction::Delete;named.source=renamed2.added->path;auto deleted=bp::ExecuteFileJob(folder,named);
         Check(deleted.ok&&deleted.message=="Blueprint deleted: CON.txt");
-        loc::SetLanguage(loc::Language::German);Check(loc::TrMessage(saved1.message)=="Vorlage „"+saved1.added->value.name+"“ erfolgreich gespeichert.");
+        loc::SetLanguage(loc::Language::German);Check(loc::TrMessage(saved1.message)=="Vorlage \""+saved1.added->value.name+"\" erfolgreich gespeichert.");
         // The serialized name remains byte-identical after the language switch.
         Check(bp::Load(saved1.added->path,preserved,error)&&preserved.name==saved1.added->value.name);
     }
@@ -111,7 +111,7 @@ int main(int argc,char** argv){
     loc::SetLanguage(loc::Language::Russian);
     const auto delayed=bp::ExecuteFileJob(plugins,queued);
     Check(delayed.ok&&delayed.added->path.filename().u8string().find("Vorlage - ")==0);
-    Check(loc::TrMessage(delayed.message)=="Шаблон «AUX» успешно сохранён.");
+    Check(loc::TrMessage(delayed.message)=="Шаблон \"AUX\" успешно сохранён.");
     DurableState originalState=state;
     originalState.draftName="Site-7";
     originalState.projects.front().name="Project 1";

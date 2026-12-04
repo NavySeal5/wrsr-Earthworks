@@ -23,7 +23,28 @@ static void Rigid(const Plan& a,const Plan& b){
     Check(Near(a.FootprintArea(),b.FootprintArea(),0.3));
 }
 int main(){
+    Check(WheelDegrees(120)==5.0&&WheelDegrees(-120)==-5.0);
+    Check(WheelDegrees(240)==10.0&&WheelDegrees(-360)==-15.0);
+    Check(WheelDegrees(60)==2.5&&WheelDegrees(-30)==-1.25&&WheelDegrees(0)==0);
+    WheelRevisionChain chain{};Check(!chain.Matches(1,2,3,CenterPivot,7,7));
+    chain.Record(1,2,3,CenterPivot,7,8);
+    Check(chain.Matches(1,2,3,CenterPivot,8,7));Check(chain.Matches(1,2,3,CenterPivot,8,8));
+    chain.Record(1,2,3,CenterPivot,8,9);
+    Check(chain.Matches(1,2,3,CenterPivot,9,7)&&chain.Matches(1,2,3,CenterPivot,9,8));
+    Check(!chain.Matches(2,2,3,CenterPivot,9,8));Check(!chain.Matches(1,4,3,CenterPivot,9,8));
+    Check(!chain.Matches(1,2,4,CenterPivot,9,8));Check(!chain.Matches(1,2,3,0,9,8));
+    Check(!chain.Matches(1,2,3,CenterPivot,10,8));Check(!chain.Matches(1,2,3,CenterPivot,9,6));
+    Check(!chain.Matches(1,2,3,CenterPivot,9,10));
+    chain.Record(1,2,3,0,9,10);Check(!chain.Matches(1,2,3,0,10,8));Check(chain.Matches(1,2,3,0,10,9));
+    chain={};Check(!chain.Matches(1,2,3,0,10,9));
     const auto p=Make({{-7580,20,-2400},{-7480,23,-2400},{-7480,25,-2340},{-7580,22,-2340}});
+    for(unsigned pivot:{0u,CenterPivot}){
+        auto one=Rotate(p,pivot,WheelDegrees(120));Check(one.valid);Rigid(p,one.plan);
+        auto two=Rotate(one.plan,pivot,WheelDegrees(240));Check(two.valid);Rigid(p,two.plan);
+        Check(Near(MeasureRectangle(two.plan).degrees,15.0));
+        auto back=Rotate(two.plan,pivot,WheelDegrees(-360));Check(back.valid);
+        for(unsigned i=0;i<p.pointCount;++i)Check(Near(back.plan.points[i].x,p.points[i].x)&&Near(back.plan.points[i].z,p.points[i].z));
+    }
     auto m=MeasureRectangle(p);Check(m.valid&&m.rectangular);Check(Near(m.length,100)&&Near(m.width,60));Check(Near(m.area,6000)&&Near(m.perimeter,320));Check(m.degrees==0);
     for(unsigned anchor=0;anchor<4;++anchor)for(double angle:{0.,35.,90.,180.,270.,359.,-35.,720.}){
         auto r=Rectangle(p,anchor,300,40,angle);Check(r.valid);auto q=MeasureRectangle(r.plan);

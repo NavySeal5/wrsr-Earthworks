@@ -269,8 +269,8 @@
   {
     "original": "Apply Dimensions converts this four-point outline into a rectangle.",
     "en": "Apply Dimensions converts this four-point outline into a rectangle.",
-    "de": "„Maße übernehmen“ wandelt den Umriss mit vier Punkten in ein Rechteck um.",
-    "ru": "Команда «Применить размеры» преобразует контур из четырёх точек в прямоугольник.",
+    "de": "\"Maße übernehmen\" wandelt den Umriss mit vier Punkten in ein Rechteck um.",
+    "ru": "Команда \"Применить размеры\" преобразует контур из четырёх точек в прямоугольник.",
     "source_locations": [
       "src/ui/overlay.cpp:1966:57"
     ]
@@ -467,8 +467,8 @@
   {
     "original": "At this distance and beyond, facilities contribute 25%. Efficiency falls linearly from 50% at Medium.",
     "en": "Facilities contribute 25% at and beyond this distance. Between Medium and Far, efficiency decreases linearly from 50% to 25%.",
-    "de": "Ab dieser Entfernung werden 25 % der Betriebshofleistung angerechnet. Zwischen den Einstellungen „Mittel“ und „Fern“ sinkt der Anteil linear von 50 % auf 25 %.",
-    "ru": "На этом расстоянии и далее учитывается 25 % производительности баз. Между значениями «Средне» и «Далеко» доля линейно снижается с 50 % до 25 %.",
+    "de": "Ab dieser Entfernung werden 25 % der Betriebshofleistung angerechnet. Zwischen den Einstellungen \"Mittel\" und \"Fern\" sinkt der Anteil linear von 50 % auf 25 %.",
+    "ru": "На этом расстоянии и далее учитывается 25 % производительности баз. Между значениями \"Средне\" и \"Далеко\" доля линейно снижается с 50 % до 25 %.",
     "source_locations": [
       "src/ui/overlay.cpp:1164:73"
     ]
@@ -476,8 +476,8 @@
   {
     "original": "At this distance, facilities contribute 50%. Efficiency falls linearly from 100% at Close.",
     "en": "Facilities contribute 50% at this distance. Between Near and Medium, efficiency decreases linearly from 100% to 50%.",
-    "de": "Bei dieser Entfernung werden 50 % der Betriebshofleistung angerechnet. Zwischen den Einstellungen „Nah“ und „Mittel“ sinkt der Anteil linear von 100 % auf 50 %.",
-    "ru": "На этом расстоянии учитывается 50 % производительности баз. Между значениями «Близко» и «Средне» доля линейно снижается со 100 % до 50 %.",
+    "de": "Bei dieser Entfernung werden 50 % der Betriebshofleistung angerechnet. Zwischen den Einstellungen \"Nah\" und \"Mittel\" sinkt der Anteil linear von 100 % auf 50 %.",
+    "ru": "На этом расстоянии учитывается 50 % производительности баз. Между значениями \"Близко\" и \"Средне\" доля линейно снижается со 100 % до 50 %.",
     "source_locations": [
       "src/ui/overlay.cpp:1163:82"
     ]
@@ -521,9 +521,9 @@
   },
   {
     "original": "Blueprint Library\nSaved Site and Project plans can be reused across maps and savegames.\nEach .ewblueprint is a separate file and can be shared with other players.\n\nRefresh Library reads the Sites and Projects folders again.\nSearch and previews use the in-memory library.\nPlacement creates planning only, without starting earthworks.",
-    "en": "Blueprint Library\nReuse saved Site and Project plans across maps and savegames. Each saved template file can be shared with other players.\n\nRefresh library reads the Sites and Projects folders again. Search and previews use the library already held in memory.\nPlacing a blueprint creates a plan only; it does not start earthworks.",
-    "de": "Vorlagenbibliothek\nVerwende gespeicherte Planungsflächen und Projekte auf anderen Karten und in anderen Spielständen erneut. Jede gespeicherte Vorlagendatei kann mit anderen Spielern geteilt werden.\n\n„Bibliothek aktualisieren“ liest die Ordner Sites und Projects erneut ein. Suche und Vorschau verwenden die bereits im Speicher vorhandene Bibliothek.\nBeim Platzieren einer Vorlage wird nur die Planung erstellt. Es werden keine Erdarbeiten gestartet.",
-    "ru": "Библиотека шаблонов\nИспользуйте сохранённые планы участков и проектов на других картах и в других сохранениях игры. Каждым сохранённым файлом шаблона можно поделиться с другими игроками.\n\nКоманда «Обновить библиотеку» повторно считывает папки Sites и Projects. Поиск и предпросмотр используют уже загруженную в память библиотеку.\nРазмещение шаблона создаёт только план, не запуская земляные работы.",
+    "en": "Blueprint Library\nReuse saved Site and Project plans on other maps or in other saved games. You can also share your blueprints with other players.\n\n\"Refresh library\" reloads all saved blueprints. Search and preview use the blueprints already loaded.\nPlacing a blueprint creates a plan only. It does not start earthworks.\nUse minus and plus to change the rotation angle by 1° before placement.\nDuring map placement, hold Ctrl and use the mouse wheel to rotate the blueprint in 5° steps.\nOpen Earthworks windows automatically collapse during placement. Their previous state is restored after successful placement or cancellation with Esc.",
+    "de": "Vorlagenbibliothek\nVerwende gespeicherte Planungsflächen und Projekte auf anderen Karten oder in anderen Spielständen erneut. Du kannst deine Vorlagen auch mit anderen Spielern teilen.\n\nMit \"Bibliothek aktualisieren\" werden alle gespeicherten Vorlagen erneut eingelesen. Suche und Vorschau verwenden die bereits geladenen Vorlagen.\nBeim Platzieren einer Vorlage wird nur die Planung erstellt. Es werden keine Erdarbeiten gestartet.\nMit Minus und Plus änderst du den Drehwinkel vor der Platzierung um jeweils 1°.\nHalte während der Platzierung auf der Karte die Strg-Taste gedrückt und drehe die Vorlage mit dem Mausrad in 5°-Schritten.\nGeöffnete Earthworks-Fenster werden während der Platzierung automatisch minimiert. Nach erfolgreicher Platzierung oder einem Abbruch mit Esc wird der vorherige Fensterzustand wiederhergestellt.",
+    "ru": "Библиотека шаблонов\nИспользуйте сохранённые планы участков и проектов на других картах или в других сохранениях игры. Вы также можете делиться шаблонами с другими игроками.\n\nКнопка \"Обновить библиотеку\" заново загружает все сохранённые шаблоны. Поиск и предпросмотр используют уже загруженные шаблоны.\nПри размещении шаблона создаётся только план. Земляные работы не начинаются.\nКнопки минуса и плюса изменяют угол поворота на 1° до размещения.\nПри размещении на карте удерживайте Ctrl и вращайте колесо мыши для поворота шаблона с шагом 5°.\nОткрытые окна Earthworks автоматически сворачиваются на время размещения. После успешного размещения или отмены клавишей Esc восстанавливается их прежнее состояние.",
     "source_locations": [
       "src/ui/blueprint_overlay.inl:202:82"
     ]
@@ -686,9 +686,9 @@
   },
   {
     "original": "Build ramps, sloping platforms, embankments and cuttings.\n\nAnchor P: fixes the selected point at its current target height.\nToward P: sets the direction of the longitudinal slope.\nLongitudinal slope: rises or falls along Anchor -> Toward.\nTransverse slope: rises or falls across that direction.\nUse positive or negative values; 0 makes that axis level.\nPercent or degrees: e.g. 3% rises 3 m per 100 m horizontally.\n\nCustom side slopes: set the inward grade for individual outer edges\nfrom existing terrain at the edge to the planned crown (top surface).\nUse positive magnitudes for cut or fill; 0 keeps the original transition.\nGentler slopes generally need more space and leave a smaller crown.\n\nPreview: green = crown (or standard ramp plane); brown = slope area.\nBlue L and purple T show the virtual plane slopes, not terrain sections.\nApply Ramp updates the plan in one Undo step; no terrain is moved.",
-    "en": "Plan sloped connections, level or sloping platforms, embankments and cuttings.\n\nAnchor P: fixes the selected point at its current target height.\nToward P: sets the direction of the longitudinal slope.\nLongitudinal slope: rises or falls from the anchor toward the direction point.\nTransverse slope: rises or falls across that direction.\nUse positive or negative values; 0 makes the corresponding axis level.\nEnter percent or degrees: for example, 3% means a rise of 3 m over a horizontal distance of 100 m.\n\nCustom side slopes: set the inward slope for each outer edge, from the existing terrain at that edge toward the planned crown (top surface).\nEnter positive values for both cut and fill; 0 keeps the original transition.\nGentler slopes generally need more space and leave a smaller crown.\n\nPreview: green = crown (or standard surface plane); brown = slope area.\nBlue L and purple T show slopes of the virtual plane, not terrain sections.\nApply Grading updates the plan in one Undo step. No terrain is moved.",
-    "de": "Plane geneigte Verbindungen, ebene oder geneigte Flächen, Dämme und Einschnitte.\n\nAnkerpunkt P: behält seine aktuelle Sollhöhe.\nRichtungspunkt P: legt die Richtung der Längsneigung fest.\nLängsneigung: Anstieg oder Gefälle vom Ankerpunkt zum Richtungspunkt.\nQuerneigung: Anstieg oder Gefälle quer zu dieser Richtung.\nVerwende positive oder negative Werte; bei 0 ist die jeweilige Achse waagerecht.\nEingabe in Prozent oder Grad: 3 % entsprechen beispielsweise einem Anstieg von 3 m auf 100 m horizontaler Entfernung.\n\nIndividuelle Böschungsneigungen: Lege für jede Außenkante die Neigung nach innen fest, vom vorhandenen Gelände an der Kante zur geplanten Kronenfläche (Oberfläche).\nVerwende sowohl für Abtrag als auch für Aufschüttung positive Werte; 0 behält den ursprünglichen Randübergang bei.\nFlachere Böschungen benötigen in der Regel mehr Platz und lassen eine kleinere Kronenfläche übrig.\n\nVorschau: Grün = Kronenfläche (oder standardmäßig geplante Flächenebene); Braun = Böschungsfläche.\nBlau (L) und Violett (T) zeigen die Neigungen der virtuellen Ebene, keine Geländeschnitte.\nMit „Flächenplanung übernehmen“ wird die Planung aktualisiert. Die Änderung lässt sich mit einem einzigen Schritt rückgängig machen. Das Gelände wird nicht verändert.",
-    "ru": "Планируйте наклонные съезды, горизонтальные и наклонные площадки, насыпи и выемки.\n\nОпорная точка P: сохраняет текущую проектную отметку.\nТочка направления P: задаёт направление продольного уклона.\nПродольный уклон: подъём или спуск от опорной точки к точке направления.\nПоперечный уклон: подъём или спуск поперёк этого направления.\nИспользуйте положительные или отрицательные значения; при 0 соответствующее направление горизонтально.\nВвод в процентах или градусах: например, 3 % означают подъём на 3 м на горизонтальном расстоянии 100 м.\n\nИндивидуальные уклоны откосов: задайте уклон внутрь для каждой внешней стороны участка, от существующего рельефа у границы к проектной верхней площадке (поверхности).\nДля выемки и насыпи вводите положительные значения; при 0 сохраняется исходный переход по краю.\nБолее пологие откосы обычно занимают больше места, оставляя меньшую верхнюю площадку.\n\nПредпросмотр: зелёный = верхняя площадка (или стандартная проектная плоскость); коричневый = зона откосов.\nСиний (L) и фиолетовый (T) показывают уклоны условной плоскости, а не сечения рельефа.\nКоманда «Применить планировку» обновляет план одним действием, которое можно отменить. Рельеф не изменяется.",
+    "en": "Plan sloped connections, level or sloping platforms, embankments and cuttings.\n\nAnchor P: fixes the selected point at its current target height.\nToward P: sets the direction of the longitudinal slope.\nLongitudinal slope: rises or falls from the anchor toward the direction point.\nTransverse slope: rises or falls across that direction.\nUse positive or negative values; 0 makes the corresponding axis level.\nEnter percent or degrees: for example, 3% means a rise of 3 m over a horizontal distance of 100 m.\n\nCustom side slopes: set the inward slope for each outer edge, from the existing terrain at that edge toward the planned crown (top surface).\nEnter positive values for both cut and fill. A value of 0 keeps the original edge transition. Cut and fill may occur along the same edge. The local terrain determines the direction of the slope.\nGentler slopes generally need more space and leave a smaller crown.\n\nPreview: green = crown (or planned plane without custom side slopes); brown = slope area.\nBlue (L) and purple (T) show the slopes of the planned plane. These are not terrain cross-sections.\n\"Apply Grading\" updates the plan. You can undo the change in one step. The terrain remains unchanged.\nUse minus and plus to change longitudinal and transverse slopes by 0.1 percentage points or 0.1°. For individual side slopes, the steps are 1 percentage point or 0.1°.",
+    "de": "Plane geneigte Verbindungen, ebene oder geneigte Flächen, Dämme und Einschnitte.\n\nAnkerpunkt P: behält seine aktuelle Sollhöhe.\nRichtungspunkt P: legt die Richtung der Längsneigung fest.\nLängsneigung: Anstieg oder Gefälle vom Ankerpunkt zum Richtungspunkt.\nQuerneigung: Anstieg oder Gefälle quer zu dieser Richtung.\nVerwende positive oder negative Werte; bei 0 ist die jeweilige Achse waagerecht.\nEingabe in Prozent oder Grad: 3 % entsprechen beispielsweise einem Anstieg von 3 m auf 100 m horizontaler Entfernung.\n\nIndividuelle Böschungsneigungen: Lege für jede Außenkante die Neigung nach innen fest, vom vorhandenen Gelände an der Kante zur geplanten Kronenfläche (Oberfläche).\nVerwende für Abtrag und Aufschüttung positive Werte. Bei einem Wert von 0 bleibt der ursprüngliche Randübergang erhalten. Abtrag und Aufschüttung sind auch entlang derselben Kante möglich. Die örtliche Geländehöhe bestimmt die Richtung der Böschung.\nFlachere Böschungen benötigen in der Regel mehr Platz und lassen eine kleinere Kronenfläche übrig.\n\nVorschau: Grün = Kronenfläche (oder geplante Ebene ohne individuelle Böschungen); Braun = Böschungsfläche.\nBlau (L) und Violett (T) zeigen die Neigungen der geplanten Ebene. Es sind keine Geländeschnitte.\nMit \"Flächenplanung übernehmen\" wird die Planung aktualisiert. Die Änderung lässt sich mit einem einzigen Schritt rückgängig machen. Das Gelände wird nicht verändert.\nMit Minus und Plus änderst du Längs- und Querneigung um jeweils 0,1 Prozentpunkte oder 0,1°. Individuelle Böschungsneigungen änderst du um 1 Prozentpunkt oder 0,1°.",
+    "ru": "Планируйте наклонные съезды, горизонтальные и наклонные площадки, насыпи и выемки.\n\nОпорная точка P: сохраняет текущую проектную отметку.\nТочка направления P: задаёт направление продольного уклона.\nПродольный уклон: подъём или спуск от опорной точки к точке направления.\nПоперечный уклон: подъём или спуск поперёк этого направления.\nИспользуйте положительные или отрицательные значения; при 0 соответствующее направление горизонтально.\nВвод в процентах или градусах: например, 3 % означают подъём на 3 м на горизонтальном расстоянии 100 м.\n\nИндивидуальные уклоны откосов: задайте уклон внутрь для каждой внешней стороны участка, от существующего рельефа у границы к проектной верхней площадке (поверхности).\nДля выемки и насыпи вводите положительные значения. При значении 0 сохраняется исходный переход по краю. Выемка и насыпь возможны и вдоль одной стороны. Направление откоса определяется местной высотой рельефа.\nБолее пологие откосы обычно занимают больше места, оставляя меньшую верхнюю площадку.\n\nПредпросмотр: зелёный = верхняя площадка (или проектная плоскость без индивидуальных откосов); коричневый = зона откосов.\nСиний (L) и фиолетовый (T) показывают уклоны проектной плоскости. Это не сечения рельефа.\nКоманда \"Применить планировку\" обновляет план одним действием, которое можно отменить. Рельеф не изменяется.\nКнопки минуса и плюса изменяют продольный и поперечный уклоны на 0,1 процентного пункта или 0,1°. Для индивидуальных уклонов откосов шаг составляет 1 процентный пункт или 0,1°.",
     "source_locations": [
       "src/ui/overlay.cpp:2426:84"
     ]
@@ -936,8 +936,8 @@
   {
     "original": "Click boundary points in sequence. Click within 5 m of the first point, or choose Finish shape, to close the polygon.",
     "en": "Click the boundary points in order. Click less than 5 m from the first point or select Finish shape to close the outline.",
-    "de": "Klicke die Umrisspunkte nacheinander an. Klicke weniger als 5 m vom ersten Punkt entfernt oder wähle „Umriss abschließen“, um den Umriss zu schließen.",
-    "ru": "Последовательно укажите точки контура. Щёлкните на расстоянии менее 5 м от первой точки или выберите «Замкнуть контур».",
+    "de": "Klicke die Umrisspunkte nacheinander an. Klicke weniger als 5 m vom ersten Punkt entfernt oder wähle \"Umriss abschließen\", um den Umriss zu schließen.",
+    "ru": "Последовательно укажите точки контура. Щёлкните на расстоянии менее 5 м от первой точки или выберите \"Замкнуть контур\".",
     "source_locations": [
       "src/ui/overlay.cpp:2145:72"
     ]
@@ -945,8 +945,8 @@
   {
     "original": "Click near your Earthworks facility on the map. Select it in the Projects tab.",
     "en": "Click near your Earthworks Facility on the map, then select it in the Projects tab.",
-    "de": "Klicke auf der Karte in die Nähe deines Earthworks-Betriebshofs und wähle ihn im Reiter „Projekte“ aus.",
-    "ru": "Щёлкните рядом с базой Earthworks на карте, затем выберите её на вкладке «Проекты».",
+    "de": "Klicke auf der Karte in die Nähe deines Earthworks-Betriebshofs und wähle ihn im Reiter \"Projekte\" aus.",
+    "ru": "Щёлкните рядом с базой Earthworks на карте, затем выберите её на вкладке \"Проекты\".",
     "source_locations": [
       "src/runtime/runtime.cpp:1889:56"
     ]
@@ -980,9 +980,9 @@
   },
   {
     "original": "Click the ground to sample a target height. An active Site is paused while you edit it.",
-    "en": "Click the terrain to measure a target height. An active Site pauses while you edit it.",
-    "de": "Klicke auf das Gelände, um eine Sollhöhe zu übernehmen. Laufende Erdarbeiten werden während der Bearbeitung pausiert.",
-    "ru": "Щёлкните по рельефу, чтобы измерить проектную отметку. Работы на активном участке приостанавливаются на время редактирования.",
+    "en": "Click the terrain to use its height as the target height. Active work pauses while you edit the Site.",
+    "de": "Klicke auf das Gelände, um dessen Höhe als Sollhöhe zu übernehmen. Laufende Erdarbeiten werden während der Bearbeitung pausiert.",
+    "ru": "Щёлкните по рельефу, чтобы использовать его высоту как проектную отметку. Работы на активном участке приостанавливаются на время редактирования.",
     "source_locations": [
       "src/runtime/runtime.cpp:1146:17"
     ]
@@ -998,9 +998,9 @@
   },
   {
     "original": "Click the terrain to place the planning.",
-    "en": "Click the terrain to place the plan.",
-    "de": "Klicke auf das Gelände, um die Planung zu platzieren.",
-    "ru": "Щёлкните по рельефу, чтобы разместить план.",
+    "en": "Ctrl + mouse wheel: rotate by 5°. Left-click the terrain to place the plan. Esc: cancel.",
+    "de": "Strg + Mausrad: um 5° drehen. Linksklick auf das Gelände: Planung platzieren. Esc: abbrechen.",
+    "ru": "Ctrl + колесо мыши: поворот на 5°. Щелчок левой кнопкой по рельефу: размещение плана. Esc: отмена.",
     "source_locations": [
       "src/runtime/runtime.cpp:994:41"
     ]
@@ -1016,18 +1016,18 @@
   },
   {
     "original": "Click the terrain to set P1. The green outline follows the cursor.",
-    "en": "Click the terrain to set P1. The green outline follows the cursor.",
-    "de": "Klicke auf das Gelände, um P1 festzulegen. Der grüne Umriss folgt dem Mauszeiger.",
-    "ru": "Щёлкните по рельефу, чтобы задать P1. Зелёный контур следует за курсором.",
+    "en": "Ctrl + mouse wheel: rotate by 5°. Click the terrain to set P1. Esc: cancel.",
+    "de": "Strg + Mausrad: um 5° drehen. Klicke auf das Gelände, um P1 festzulegen. Esc: abbrechen.",
+    "ru": "Ctrl + колесо мыши: поворот на 5°. Щёлкните по рельефу, чтобы задать P1. Esc: отмена.",
     "source_locations": [
       "src/ui/blueprint_overlay.inl:203:109"
     ]
   },
   {
     "original": "Click the terrain to set the Blueprint reference point.",
-    "en": "Click the terrain to set the blueprint reference point.",
-    "de": "Klicke auf das Gelände, um den Bezugspunkt der Vorlage festzulegen.",
-    "ru": "Щёлкните по рельефу, чтобы задать опорную точку шаблона.",
+    "en": "Ctrl + mouse wheel: rotate by 5°. Click the terrain to set the blueprint reference point. Esc: cancel.",
+    "de": "Strg + Mausrad: um 5° drehen. Klicke auf das Gelände, um den Bezugspunkt der Vorlage festzulegen. Esc: abbrechen.",
+    "ru": "Ctrl + колесо мыши: поворот на 5°. Щёлкните по рельефу, чтобы задать опорную точку шаблона. Esc: отмена.",
     "source_locations": [
       "src/runtime/runtime.cpp:994:84"
     ]
@@ -1107,8 +1107,8 @@
   {
     "original": "Command queue busy. Use Refresh Terrain.",
     "en": "Command queue busy. Select Refresh terrain to try again.",
-    "de": "Befehlswarteschlange belegt. Wähle „Gelände neu vermessen“, um es erneut zu versuchen.",
-    "ru": "Очередь команд занята. Нажмите «Обновить замеры рельефа», чтобы повторить попытку.",
+    "de": "Befehlswarteschlange belegt. Wähle \"Gelände neu vermessen\", um es erneut zu versuchen.",
+    "ru": "Очередь команд занята. Нажмите \"Обновить замеры рельефа\", чтобы повторить попытку.",
     "source_locations": [
       "src/ui/terrain_section_overlay.inl:226:168"
     ]
@@ -1396,18 +1396,18 @@
   },
   {
     "original": "Create Project Copy",
-    "en": "Create Project copy",
-    "de": "Projektkopie erstellen",
-    "ru": "Создать копию проекта",
+    "en": "Confirm placement",
+    "de": "Platzierung bestätigen",
+    "ru": "Подтвердить размещение",
     "source_locations": [
       "src/ui/blueprint_overlay.inl:274:72"
     ]
   },
   {
     "original": "Create Site Copy",
-    "en": "Create Site copy",
-    "de": "Planungsfläche kopieren",
-    "ru": "Создать копию участка",
+    "en": "Confirm placement",
+    "de": "Platzierung bestätigen",
+    "ru": "Подтвердить размещение",
     "source_locations": [
       "src/ui/blueprint_overlay.inl:274:94"
     ]
@@ -1423,9 +1423,9 @@
   },
   {
     "original": "Create individual slopes along the outer edges of an embankment\nor cutting. Each value sets the inward grade toward the crown.\nUse positive magnitudes for cut or fill; 0 keeps the original transition.\nGentler slopes generally need more space; steeper slopes need less.\nThe crown can be flat or inclined independently.\nConflicting edge slopes cannot be applied.",
-    "en": "Create individual side slopes along the outer edges of an embankment or cutting. Each value sets the inward slope toward the crown.\nEnter positive values for both cut and fill; 0 keeps the original transition.\nGentler slopes generally need more space; steeper slopes need less.\nThe crown may be level or inclined independently.\nConflicting edge slopes cannot be applied.",
-    "de": "Erstelle individuelle Böschungen entlang der Außenkanten eines Dammes oder Einschnitts. Jeder Wert legt die Neigung nach innen zur Kronenfläche fest.\nVerwende sowohl für Abtrag als auch für Aufschüttung positive Werte; 0 behält den ursprünglichen Randübergang bei.\nFlachere Böschungen benötigen in der Regel mehr Platz, steilere weniger.\nDie Kronenfläche kann unabhängig davon waagerecht oder geneigt sein.\nWidersprüchliche Kanteneinstellungen können nicht übernommen werden.",
-    "ru": "Создавайте отдельные откосы вдоль внешних сторон насыпи или выемки. Каждое значение задаёт уклон внутрь к верхней площадке.\nДля выемки и насыпи вводите положительные значения; 0 сохраняет исходный переход по краю.\nБолее пологие откосы обычно требуют больше места, более крутые - меньше.\nВерхняя площадка независимо от откосов может быть горизонтальной или наклонной.\nНесовместимые уклоны сторон применить нельзя.",
+    "en": "Create individual side slopes along the outer edges of an embankment or cutting. Each value sets the inward slope toward the crown.\nEnter positive values for both cut and fill. A value of 0 keeps the original edge transition.\nGentler slopes generally need more space; steeper slopes need less.\nThe crown may be level or inclined independently.\nConflicting edge slopes cannot be applied.\nCut and fill can occur on different edges or along the same edge. The direction is determined by the local terrain height. Transitions between slopes and the game terrain grid can cause local deviations from the specified slope.",
+    "de": "Erstelle individuelle Böschungen entlang der Außenkanten eines Dammes oder Einschnitts. Jeder Wert legt die Neigung nach innen zur Kronenfläche fest.\nVerwende für Abtrag und Aufschüttung positive Werte. Bei einem Wert von 0 bleibt der ursprüngliche Randübergang erhalten.\nFlachere Böschungen benötigen in der Regel mehr Platz, steilere weniger.\nDie Kronenfläche kann unabhängig davon waagerecht oder geneigt sein.\nWidersprüchliche Kanteneinstellungen können nicht übernommen werden.\nAbtrag und Aufschüttung sind an verschiedenen Kanten und entlang derselben Kante möglich. Die Richtung ergibt sich aus der örtlichen Geländehöhe. Übergänge zwischen Böschungen und das Geländeraster des Spiels können örtliche Abweichungen von der eingestellten Neigung verursachen.",
+    "ru": "Создавайте отдельные откосы вдоль внешних сторон насыпи или выемки. Каждое значение задаёт уклон внутрь к верхней площадке.\nДля выемки и насыпи вводите положительные значения. При значении 0 сохраняется исходный переход по краю.\nБолее пологие откосы обычно требуют больше места, более крутые - меньше.\nВерхняя площадка независимо от откосов может быть горизонтальной или наклонной.\nНесовместимые уклоны сторон применить нельзя.\nВыемка и насыпь возможны на разных сторонах и вдоль одной стороны. Направление откоса определяется местной высотой рельефа. Переходы между откосами и сетка рельефа игры могут приводить к местным отклонениям от заданного уклона.",
     "source_locations": [
       "src/ui/overlay.cpp:2457:96"
     ]
@@ -1569,9 +1569,9 @@
   },
   {
     "original": "Delete %s? Existing plans are not affected.",
-    "en": "Delete blueprint “%s”? Existing plans are not affected.",
-    "de": "Vorlage „%s“ löschen? Bestehende Planungen bleiben unverändert.",
-    "ru": "Удалить шаблон «%s»? Существующие планы не изменятся.",
+    "en": "Delete blueprint \"%s\"? Existing plans are not affected.",
+    "de": "Vorlage \"%s\" löschen? Bestehende Planungen bleiben unverändert.",
+    "ru": "Удалить шаблон \"%s\"? Существующие планы не изменятся.",
     "source_locations": [
       "src/ui/blueprint_overlay.inl:287:61"
     ]
@@ -1675,9 +1675,9 @@
   },
   {
     "original": "Dimensions Editor\nChange the horizontal geometry of a Site for roads, railways, embankments and other areas.\n\nTarget heights stay unchanged; resizing may change grades. Custom side slopes are recalculated with new terrain samples.\n\nApply Dimensions updates the shared plan, not the actual terrain. Undo restores the previous geometry.",
-    "en": "Dimensions Editor\nChange the horizontal geometry of a Site for roads, railways, embankments and other areas.\n\nTarget heights remain unchanged, but resizing may change slopes. Individual side slopes are recalculated using new terrain measurements.\n\nApply Dimensions updates the shared plan, not the terrain. Undo restores the previous geometry.",
-    "de": "Maßeditor\nÄndere die horizontale Geometrie einer Planungsfläche, etwa für Straßen, Bahnstrecken, Dämme oder andere Flächen.\n\nDie Sollhöhen bleiben unverändert, aber geänderte Maße können Neigungen verändern. Individuelle Böschungen werden anhand der neuen Geländemesswerte berechnet.\n\n„Maße übernehmen“ aktualisiert die gemeinsame Planung, nicht das Gelände. Mit „Rückgängig“ stellst du die vorherige Geometrie wieder her.",
-    "ru": "Редактор размеров\nИзменяйте геометрию участка в плане, например для автомобильных и железных дорог, насыпей и других площадок.\n\nПроектные отметки не меняются, но изменение размеров может повлиять на уклоны. Индивидуальные откосы пересчитываются по новым замерам рельефа.\n\nКоманда «Применить размеры» обновляет общий план, а не рельеф. Команда отмены восстанавливает прежнюю геометрию.",
+    "en": "Dimensions Editor\nChange the horizontal geometry of a Site for roads, railways, embankments and other areas.\n\nTarget heights remain unchanged, but resizing may change slopes. Individual side slopes are recalculated using new terrain measurements.\n\n\"Apply Dimensions\" updates the shared plan, not the terrain. \"Undo\" restores the previous geometry.",
+    "de": "Maßeditor\nÄndere die horizontale Geometrie einer Planungsfläche, etwa für Straßen, Bahnstrecken, Dämme oder andere Flächen.\n\nDie Sollhöhen bleiben unverändert, aber geänderte Maße können Neigungen verändern. Individuelle Böschungen werden anhand der neuen Geländemesswerte berechnet.\n\n\"Maße übernehmen\" aktualisiert die gemeinsame Planung, nicht das Gelände. Mit \"Rückgängig\" stellst du die vorherige Geometrie wieder her.",
+    "ru": "Редактор размеров\nИзменяйте геометрию участка в плане, например для автомобильных и железных дорог, насыпей и других площадок.\n\nПроектные отметки не меняются, но изменение размеров может повлиять на уклоны. Индивидуальные откосы пересчитываются по новым замерам рельефа.\n\nКоманда \"Применить размеры\" обновляет общий план, а не рельеф. Команда отмены восстанавливает прежнюю геометрию.",
     "source_locations": [
       "src/ui/overlay.cpp:1949:146"
     ]
@@ -1701,10 +1701,10 @@
     ]
   },
   {
-    "original": "Direct map placement\nMove the planning preview freely across the map using your mouse.\nLeft-click the terrain to immediately create the planning at that location.\nThe selected rotation, height mode and target Project are applied automatically.\n\nIf placement fails, the preview remains attached to the cursor.\nOnly the planning is created; no terrain changes or earthworks start.",
-    "en": "Direct map placement\nMove the plan preview freely across the map with the mouse. Left-click the terrain to create the plan at that location.\nThe selected rotation angle, height mode and target Project are applied automatically.\n\nIf placement fails, the preview stays attached to the cursor.\nOnly the plan is created. The terrain is unchanged and no earthworks are started.",
-    "de": "Direkte Platzierung auf der Karte\nBewege die Planungsvorschau mit der Maus frei über die Karte. Klicke mit der linken Maustaste auf das Gelände, um die Planung an dieser Stelle zu erstellen.\nDer gewählte Drehwinkel, der Höhenmodus und das Zielprojekt werden automatisch berücksichtigt.\n\nSchlägt die Platzierung fehl, bleibt die Vorschau am Mauszeiger.\nEs wird nur die Planung erstellt. Das Gelände bleibt unverändert und es werden keine Erdarbeiten gestartet.",
-    "ru": "Прямое размещение на карте\nСвободно перемещайте предварительный контур плана по карте мышью. Щёлкните левой кнопкой мыши по рельефу, чтобы создать план в выбранном месте.\nВыбранный угол поворота, режим высот и целевой проект учитываются автоматически.\n\nЕсли размещение не удалось, контур остаётся привязанным к курсору.\nСоздаётся только план. Рельеф не изменяется, земляные работы не начинаются.",
+    "original": "blueprint.direct.placement.help",
+    "en": "Direct map placement\nMove the plan preview freely across the map with the mouse. Hold Ctrl and use the mouse wheel to rotate the preview around its reference point in 5° steps. Left-click the terrain to create the plan at that location.\nThe selected rotation angle, height mode and target Project are applied automatically.\n\nIf placement fails, the preview stays attached to the cursor. Press Esc to cancel placement.\nOnly the plan is created. The terrain remains unchanged and no earthworks start.",
+    "de": "Direkte Platzierung auf der Karte\nBewege die Planungsvorschau mit der Maus frei über die Karte. Halte die Strg-Taste gedrückt und drehe die Vorschau mit dem Mausrad in 5°-Schritten um ihren Bezugspunkt. Klicke mit der linken Maustaste auf das Gelände, um die Planung an dieser Stelle zu erstellen.\nDer gewählte Drehwinkel, der Höhenmodus und das Zielprojekt werden berücksichtigt.\n\nSchlägt die Platzierung fehl, bleibt die Vorschau am Mauszeiger. Mit Esc brichst du die Platzierung ab.\nEs wird nur die Planung erstellt. Das Gelände bleibt unverändert und es werden keine Erdarbeiten gestartet.",
+    "ru": "Прямое размещение на карте\nСвободно перемещайте контур плана по карте мышью. Удерживайте Ctrl и вращайте колесо мыши для поворота контура вокруг опорной точки с шагом 5°. Щёлкните левой кнопкой мыши по рельефу, чтобы создать план в выбранном месте.\nВыбранный угол поворота, режим высот и целевой проект учитываются автоматически.\n\nЕсли размещение не удалось, контур остаётся привязанным к курсору. Для отмены размещения нажмите Esc.\nСоздаётся только план. Рельеф не изменяется, земляные работы не начинаются.",
     "source_locations": [
       "src/ui/blueprint_overlay.inl:261:120"
     ]
@@ -1810,10 +1810,10 @@
     ]
   },
   {
-    "original": "Drag a planning point with the left mouse button to reposition it.\nShift-click a point to toggle its selection.\nHold Shift and left-drag inside the grid to move the entire Site.\nHold Ctrl and left-drag inside an editable, unstarted Site to rotate it.\nThe default pivot is the center; choose another pivot in Dimensions Editor.\nStart the drag away from the pivot. Release the mouse to apply; Undo restores the previous geometry.\nThe drag preview uses approximate terrain samples.\nDestination terrain and custom slopes are recalculated on release.\nThese actions change the plan only, not the actual terrain.",
-    "en": "Drag a planning point with the left mouse button to reposition it.\nShift-click a point to select or deselect it.\nHold Shift and drag inside the grid with the left mouse button to move the entire Site.\nHold Ctrl and drag inside an editable, unstarted Site with the left mouse button to rotate it.\nThe default pivot is the center. Choose a different pivot in the Dimensions Editor.\nStart dragging away from the pivot. Release the mouse button to apply the change; Undo restores the previous geometry.\nThe drag preview uses approximate terrain samples.\nWhen you release the mouse button, the terrain at the destination is measured again and custom side slopes are recalculated.\nThese actions change the plan only, not the actual terrain.",
-    "de": "Verschiebe einen Planungspunkt mit gedrückter linker Maustaste.\nMit Umschalt+Klick wählst du einen Punkt aus oder ab.\nHalte Umschalt gedrückt und ziehe mit der linken Maustaste innerhalb des Rasters, um die gesamte Planungsfläche zu verschieben.\nHalte Strg gedrückt und ziehe mit der linken Maustaste innerhalb einer bearbeitbaren Planungsfläche, auf der noch keine Arbeiten begonnen haben, um sie zu drehen.\nStandardmäßig liegt der Drehpunkt in der Mitte. Im Maßeditor kannst du einen anderen Drehpunkt wählen.\nSetze zum Drehen den Mauszeiger nicht direkt auf den Drehpunkt. Beim Loslassen der Maustaste wird die Änderung übernommen; „Rückgängig“ stellt die vorherige Geometrie wieder her.\nDie Vorschau beim Ziehen verwendet näherungsweise gemessene Geländehöhen.\nBeim Loslassen wird das Gelände am Zielort erneut vermessen. Die individuellen Böschungsneigungen werden neu berechnet.\nDiese Aktionen ändern nur die Planung, nicht das tatsächliche Gelände.",
-    "ru": "Перетащите точку участка левой кнопкой мыши, чтобы изменить её положение.\nЩёлкните по точке с Shift, чтобы выбрать её или снять выделение.\nУдерживайте Shift и перетаскивайте мышь внутри сетки с нажатой левой кнопкой, чтобы переместить весь участок.\nУдерживайте Ctrl и перетаскивайте мышь с нажатой левой кнопкой внутри редактируемого участка, на котором работы ещё не начались, чтобы повернуть его.\nПо умолчанию центр вращения находится посередине участка. Выберите другую точку вращения в редакторе размеров.\nНачинайте перетаскивание в стороне от точки вращения. Отпустите кнопку мыши для применения изменений; команда отмены восстановит прежнюю геометрию.\nДля предпросмотра при перетаскивании используются приблизительные замеры рельефа.\nПосле отпускания кнопки мыши рельеф в новом месте измеряется повторно, а индивидуальные уклоны откосов пересчитываются.\nЭти действия изменяют только план, а не фактический рельеф.",
+    "original": "grid.controls.help",
+    "en": "Drag a planning point with the left mouse button to reposition it.\nShift-click a point to select or deselect it.\nHold Shift and drag inside the grid with the left mouse button to move the entire Site.\nHold Ctrl and use the mouse wheel inside an editable Site where work has not started. The Site rotates in 5° steps. Scroll up to increase the angle or down to decrease it.\nThe default pivot is the center. Choose a different pivot in the Dimensions Editor.\nTerrain at the destination is measured again and custom side slopes are recalculated. \"Undo\" restores the previous geometry.\nThese actions change the plan only, not the actual terrain.",
+    "de": "Verschiebe einen Planungspunkt mit gedrückter linker Maustaste.\nMit Umschalt+Klick wählst du einen Punkt aus oder ab.\nHalte Umschalt gedrückt und ziehe mit der linken Maustaste innerhalb des Rasters, um die gesamte Planungsfläche zu verschieben.\nHalte die Strg-Taste gedrückt und drehe eine bearbeitbare Planungsfläche, auf der noch keine Arbeiten begonnen haben, mit dem Mausrad in 5°-Schritten. Drehe das Mausrad nach oben für einen größeren und nach unten für einen kleineren Winkel.\nStandardmäßig liegt der Drehpunkt in der Mitte. Im Maßeditor kannst du einen anderen Drehpunkt wählen.\nDas Gelände am Zielort wird erneut vermessen und die individuellen Böschungsneigungen werden neu berechnet. \"Rückgängig\" stellt die vorherige Geometrie wieder her.\nDiese Aktionen ändern nur die Planung, nicht das tatsächliche Gelände.",
+    "ru": "Перетащите точку участка левой кнопкой мыши, чтобы изменить её положение.\nЩёлкните по точке с Shift, чтобы выбрать её или снять выделение.\nУдерживайте Shift и перетаскивайте мышь внутри сетки с нажатой левой кнопкой, чтобы переместить весь участок.\nУдерживайте Ctrl и вращайте колесо мыши внутри редактируемого участка, на котором работы ещё не начались. Участок поворачивается с шагом 5°. Прокрутка вверх увеличивает угол, вниз уменьшает его.\nПо умолчанию точка вращения находится в центре участка. Выберите другую точку вращения в редакторе размеров.\nРельеф в новом месте измеряется повторно, индивидуальные уклоны откосов пересчитываются. Команда отмены восстанавливает прежнюю геометрию.\nЭти действия изменяют только план, а не фактический рельеф.",
     "source_locations": [
       "src/ui/overlay.cpp:2359:84"
     ]
@@ -1830,8 +1830,8 @@
   {
     "original": "Drag the two orange controls vertically to raise or tilt the entire Site along the section. Hold Shift while dragging to raise or lower both together. The perpendicular slope and individual side-slope settings stay unchanged.\n\nOn a custom crown, individual point edits must remain planar.\nThe green line shows the underlying control heights, not the blended ground surface. In individual point mode, the orange grip is placed on the planned curve; its label gives the actual Site point target.\nApply Changes commits one shared Undo step. Discard Preview keeps the original plan. No earthworks start.",
     "en": "Drag the two orange handles vertically to raise, lower or tilt the entire Site along the section. Hold Shift while dragging to raise or lower both together. The perpendicular slope and individual side-slope settings remain unchanged.\n\nOn a custom crown, individual point edits must keep the crown planar.\nThe green line shows the underlying control heights, not the blended ground surface. In individual point mode, the orange handle is placed on the planned curve. Its label shows the actual target height of the Site point.\nApply changes creates one shared Undo step. Discard preview keeps the original plan. No earthworks start.",
-    "de": "Ziehe die beiden orangefarbenen Griffe senkrecht, um die gesamte Planungsfläche entlang des Schnitts anzuheben, abzusenken oder zu neigen. Halte die Umschalttaste beim Ziehen gedrückt, um beide Griffe gemeinsam anzuheben oder abzusenken. Die Neigung quer zur Schnittlinie und die individuellen Böschungsneigungen bleiben unverändert.\n\nBei einer individuell geplanten Kronenfläche müssen die Punkte der Krone auch nach einer Änderung in einer gemeinsamen Ebene liegen.\nDie grüne Linie zeigt die zugrunde liegenden Steuerhöhen, nicht die Geländeoberfläche mit Randübergängen. Im Einzelpunktmodus liegt der orangefarbene Griff auf der Sollkurve. Seine Beschriftung zeigt die tatsächliche Sollhöhe des Planungspunkts.\nDie mit „Änderungen übernehmen“ ausgeführten Änderungen lassen sich gemeinsam in einem Schritt rückgängig machen. „Vorschau verwerfen“ behält den ursprünglichen Plan bei. Es beginnen keine Erdarbeiten.",
-    "ru": "Перетаскивайте два оранжевых маркера по вертикали, чтобы поднять, опустить или наклонить весь участок вдоль сечения. Удерживайте Shift при перетаскивании, чтобы поднять или опустить оба маркера вместе. Уклон поперёк сечения и настройки отдельных откосов не меняются.\n\nПри индивидуально заданной верхней площадке все точки после редактирования должны оставаться в одной плоскости.\nЗелёная линия показывает исходные управляющие отметки, а не поверхность с переходами у границ. В режиме редактирования отдельной точки оранжевый маркер расположен на проектной кривой. Подпись показывает проектную отметку самой точки участка.\nКоманда «Применить изменения» создаёт один общий шаг отмены. Команда «Отменить предпросмотр» сохраняет исходный план. Земляные работы не начинаются.",
+    "de": "Ziehe die beiden orangefarbenen Griffe senkrecht, um die gesamte Planungsfläche entlang des Schnitts anzuheben, abzusenken oder zu neigen. Halte die Umschalttaste beim Ziehen gedrückt, um beide Griffe gemeinsam anzuheben oder abzusenken. Die Neigung quer zur Schnittlinie und die individuellen Böschungsneigungen bleiben unverändert.\n\nBei einer individuell geplanten Kronenfläche müssen die Punkte der Krone auch nach einer Änderung in einer gemeinsamen Ebene liegen.\nDie grüne Linie zeigt die zugrunde liegenden Steuerhöhen, nicht die Geländeoberfläche mit Randübergängen. Im Einzelpunktmodus liegt der orangefarbene Griff auf der Sollkurve. Seine Beschriftung zeigt die tatsächliche Sollhöhe des Planungspunkts.\nDie mit \"Änderungen übernehmen\" ausgeführten Änderungen lassen sich gemeinsam in einem Schritt rückgängig machen. \"Vorschau verwerfen\" behält den ursprünglichen Plan bei. Es beginnen keine Erdarbeiten.",
+    "ru": "Перетаскивайте два оранжевых маркера по вертикали, чтобы поднять, опустить или наклонить весь участок вдоль сечения. Удерживайте Shift при перетаскивании, чтобы поднять или опустить оба маркера вместе. Уклон поперёк сечения и настройки отдельных откосов не меняются.\n\nПри индивидуально заданной верхней площадке все точки после редактирования должны оставаться в одной плоскости.\nЗелёная линия показывает исходные управляющие отметки, а не поверхность с переходами у границ. В режиме редактирования отдельной точки оранжевый маркер расположен на проектной кривой. Подпись показывает проектную отметку самой точки участка.\nКоманда \"Применить изменения\" создаёт один общий шаг отмены. Команда \"Отменить предпросмотр\" сохраняет исходный план. Земляные работы не начинаются.",
     "source_locations": [
       "src/ui/terrain_section_overlay.inl:234:80"
     ]
@@ -1885,9 +1885,9 @@
   },
   {
     "original": "Duplicate Site\nCreate an independent copy of this Site, including shape, dimensions, target heights and slope settings.\nPlace the copy in the same or a new Project.\n\nSave as Blueprint\nSave a reusable file for other maps, savegames or players.\nWork progress, vehicles and assigned facilities are not copied.",
-    "en": "Duplicate Site\nCreate an independent copy of this Site, including its shape, dimensions, target heights and slope settings.\nPlace the copy in the same or a new Project.\n\nSave as blueprint\nSave a reusable file for other maps, savegames or players.\nWork progress, vehicles and assigned facilities are not copied.",
-    "de": "Planungsfläche duplizieren\nErstelle eine unabhängige Kopie dieser Planungsfläche einschließlich Form, Abmessungen, Sollhöhen und Neigungseinstellungen.\nPlatziere die Kopie im selben oder in einem neuen Projekt.\n\nAls Vorlage speichern\nSpeichere eine wiederverwendbare Datei für andere Karten, Spielstände oder Spieler.\nArbeitsfortschritt, Fahrzeuge und zugewiesene Betriebshöfe werden nicht übernommen.",
-    "ru": "Дублировать участок\nСоздайте независимую копию участка с сохранением формы, размеров, проектных отметок и настроек уклонов.\nРазместите копию в том же или новом проекте.\n\nСохранить как шаблон\nСохраните файл для использования на других картах, в других сохранениях игры или для передачи другим игрокам.\nХод работ, транспорт и назначенные базы не копируются.",
+    "en": "Duplicate Site\nCreate an independent copy of this Site, including its shape, dimensions, target heights and slope settings.\nFor a saved Site, click the terrain to place the copy in the same Project using relative heights.\nHold Ctrl and use the mouse wheel to rotate the copy in 5° steps before placing it.\nFor other placement options, save and use a blueprint.\n\nSave as blueprint\nSave a reusable file for other maps, savegames or players.\nWork progress, vehicles and assigned facilities are not copied.\nEsc cancels placement. Open Earthworks windows return to their previous state after placement or cancellation.",
+    "de": "Planungsfläche duplizieren\nErstelle eine unabhängige Kopie dieser Planungsfläche einschließlich Form, Abmessungen, Sollhöhen und Neigungseinstellungen.\nKlicke bei einer gespeicherten Planungsfläche auf das Gelände, um die Kopie mit relativen Höhen im selben Projekt zu platzieren.\nHalte die Strg-Taste gedrückt und drehe die Kopie vor der Platzierung mit dem Mausrad in 5°-Schritten.\nFür weitere Platzierungsoptionen speichere und verwende eine Vorlage.\n\nAls Vorlage speichern\nSpeichere eine wiederverwendbare Datei für andere Karten, Spielstände oder Spieler.\nArbeitsfortschritt, Fahrzeuge und zugewiesene Betriebshöfe werden nicht übernommen.\nEsc bricht die Platzierung ab. Nach der Platzierung oder einem Abbruch wird der vorherige Zustand der geöffneten Earthworks-Fenster wiederhergestellt.",
+    "ru": "Дублировать участок\nСоздайте независимую копию участка с сохранением формы, размеров, проектных отметок и настроек уклонов.\nДля сохранённого участка щёлкните по рельефу, чтобы разместить копию в том же проекте с относительными высотами.\nУдерживайте Ctrl и вращайте колесо мыши для поворота копии с шагом 5° перед размещением.\nДля других вариантов размещения сохраните и используйте шаблон.\n\nСохранить как шаблон\nСохраните файл для использования на других картах, в других сохранениях игры или для передачи другим игрокам.\nХод работ, транспорт и назначенные базы не копируются.\nКлавиша Esc отменяет размещение. После размещения или отмены восстанавливается прежнее состояние открытых окон Earthworks.",
     "source_locations": [
       "src/ui/overlay.cpp:2199:125"
     ]
@@ -2042,8 +2042,8 @@
   {
     "original": "Enter a Blueprint file path to import, or an existing folder path to export. You can also exchange files directly using Open Blueprint Folder.",
     "en": "Enter the path to a blueprint file to import it, or the path to an existing folder to export. You can also exchange files directly using Open blueprint folder.",
-    "de": "Gib zum Importieren den Pfad einer Vorlagendatei ein, zum Exportieren den Pfad eines vorhandenen Ordners. Über „Vorlagenordner öffnen“ kannst du Dateien auch direkt austauschen.",
-    "ru": "Для импорта укажите путь к файлу шаблона, для экспорта - путь к существующей папке. Обмениваться файлами также можно напрямую через «Открыть папку шаблонов».",
+    "de": "Gib zum Importieren den Pfad einer Vorlagendatei ein, zum Exportieren den Pfad eines vorhandenen Ordners. Über \"Vorlagenordner öffnen\" kannst du Dateien auch direkt austauschen.",
+    "ru": "Для импорта укажите путь к файлу шаблона, для экспорта - путь к существующей папке. Обмениваться файлами также можно напрямую через \"Открыть папку шаблонов\".",
     "source_locations": [
       "src/ui/blueprint_overlay.inl:225:32"
     ]
@@ -2855,18 +2855,18 @@
   },
   {
     "original": "Invalid ramp direction, slope or target height.",
-    "en": "Invalid grading direction, slope or target height.",
-    "de": "Ungültige Neigungsrichtung, Neigung oder Sollhöhe.",
-    "ru": "Недопустимое направление планировки, уклон или проектная отметка.",
+    "en": "Invalid direction, slope or target height for grading.",
+    "de": "Ungültige Richtung, Neigung oder Sollhöhe für die Flächenplanung.",
+    "ru": "Недопустимое направление, уклон или проектная отметка для планировки.",
     "source_locations": [
       "src/ui/overlay.cpp:2454:60"
     ]
   },
   {
     "original": "Invalid ramp direction, slope or target height. Previous plan kept.",
-    "en": "Invalid grading direction, slope or target height. The previous plan was kept.",
-    "de": "Ungültige Neigungsrichtung, Neigung oder Sollhöhe. Die bisherige Planung bleibt erhalten.",
-    "ru": "Недопустимое направление планировки, уклон или проектная отметка. Прежний план сохранён.",
+    "en": "Invalid direction, slope or target height for grading. The previous plan is retained.",
+    "de": "Ungültige Richtung, Neigung oder Sollhöhe für die Flächenplanung. Die bisherige Planung bleibt erhalten.",
+    "ru": "Недопустимое направление, уклон или проектная отметка для планировки. Прежний план сохранён.",
     "source_locations": [
       "src/runtime/runtime.cpp:1500:61"
     ]
@@ -2927,9 +2927,9 @@
   },
   {
     "original": "L/T profiles: virtual crown plane, projected footprint spans; vertical tilt exaggerated, not terrain cross-sections.",
-    "en": "L/T profiles show the virtual crown plane over the projected extents. Vertical tilt is exaggerated; these are not terrain cross-sections.",
-    "de": "L/T-Profile zeigen die virtuelle Kronenebene über die projizierte Flächenausdehnung. Die Neigung ist überhöht dargestellt. Es sind keine Geländeschnitte.",
-    "ru": "Профили L/T показывают условную плоскость верхней площадки в пределах проекции участка. Наклон показан в увеличенном масштабе по вертикали. Это не сечения рельефа.",
+    "en": "L/T profiles show the planned crown plane over the projected extents. Vertical tilt is exaggerated; these are not terrain cross-sections.",
+    "de": "L/T-Profile zeigen die geplante Kronenebene über die projizierte Flächenausdehnung. Die Neigung ist überhöht dargestellt. Es sind keine Geländeschnitte.",
+    "ru": "Профили L/T показывают проектную плоскость верхней площадки в пределах проекции участка. Наклон показан в увеличенном масштабе по вертикали. Это не сечения рельефа.",
     "source_locations": [
       "src/ui/overlay.cpp:1862:24"
     ]
@@ -2937,17 +2937,17 @@
   {
     "original": "Last measured profile - use Refresh Terrain to update.",
     "en": "Last measured profile - select Refresh terrain to update it.",
-    "de": "Letzte Messung - wähle „Gelände neu vermessen“, um sie zu aktualisieren.",
-    "ru": "Последний измеренный профиль. Для обновления нажмите «Обновить замеры рельефа».",
+    "de": "Letzte Messung - wähle \"Gelände neu vermessen\", um sie zu aktualisieren.",
+    "ru": "Последний измеренный профиль. Для обновления нажмите \"Обновить замеры рельефа\".",
     "source_locations": [
       "src/ui/terrain_section_overlay.inl:243:152"
     ]
   },
   {
     "original": "Left-click the terrain to create the planning.",
-    "en": "Left-click the terrain to create the plan.",
-    "de": "Klicke mit der linken Maustaste auf das Gelände, um die Planung zu erstellen.",
-    "ru": "Щёлкните левой кнопкой мыши по рельефу, чтобы создать план.",
+    "en": "Ctrl + mouse wheel: rotate by 5°. Left-click the terrain to create the plan. Esc: cancel.",
+    "de": "Strg + Mausrad: um 5° drehen. Linksklick auf das Gelände: Planung erstellen. Esc: abbrechen.",
+    "ru": "Ctrl + колесо мыши: поворот на 5°. Щелчок левой кнопкой по рельефу: создание плана. Esc: отмена.",
     "source_locations": [
       "src/ui/blueprint_overlay.inl:203:60"
     ]
@@ -3504,8 +3504,8 @@
   {
     "original": "One Undo step",
     "en": "One undo step",
-    "de": "Ein Schritt zum Rückgängigmachen",
-    "ru": "Один шаг отмены",
+    "de": "In einem Schritt rückgängig zu machen",
+    "ru": "Отмена одним действием",
     "source_locations": [
       "src/ui/overlay.cpp:2500:68"
     ]
@@ -3750,27 +3750,27 @@
   },
   {
     "original": "Place Project Blueprint",
-    "en": "Place Project blueprint",
-    "de": "Projektvorlage platzieren",
-    "ru": "Разместить шаблон проекта",
+    "en": "Confirm placement",
+    "de": "Platzierung bestätigen",
+    "ru": "Подтвердить размещение",
     "source_locations": [
       "src/ui/blueprint_overlay.inl:274:123"
     ]
   },
   {
     "original": "Place Site Blueprint",
-    "en": "Place Site blueprint",
-    "de": "Flächenvorlage platzieren",
-    "ru": "Разместить шаблон участка",
+    "en": "Confirm placement",
+    "de": "Platzierung bestätigen",
+    "ru": "Подтвердить размещение",
     "source_locations": [
       "src/ui/blueprint_overlay.inl:274:149"
     ]
   },
   {
     "original": "Place on map",
-    "en": "Place on map",
-    "de": "Auf der Karte platzieren",
-    "ru": "Разместить на карте",
+    "en": "Place directly on map",
+    "de": "Direkt auf der Karte platzieren",
+    "ru": "Разместить прямо на карте",
     "source_locations": [
       "src/ui/blueprint_overlay.inl:260:34"
     ]
@@ -3980,18 +3980,18 @@
   },
   {
     "original": "Point heights define the virtual crown plane. Selected outer edges are the feet. Set each inward grade; 0 uses the original edge transition.",
-    "en": "Point heights define the virtual crown plane. Selected outer edges are the slope feet. Set the inward grade for each edge; 0 uses the original edge transition.",
-    "de": "Die Punkthöhen bestimmen die virtuelle Kronenebene. Die ausgewählten Außenkanten bilden die Böschungsfüße. Lege für jede Kante die Neigung nach innen fest; 0 verwendet den ursprünglichen Randübergang.",
-    "ru": "Отметки точек задают условную плоскость верхней площадки. Выбранные внешние стороны задают подошвы откосов. Задайте уклон внутрь для каждой стороны; 0 сохраняет исходный переход по краю.",
+    "en": "Point target heights define the virtual crown plane. Selected outer edges are the slope feet. Set an inward slope for each edge. A value of 0 keeps the original edge transition.",
+    "de": "Die Sollhöhen der Punkte bestimmen die Ebene der Kronenfläche. Die ausgewählten Außenkanten bilden die Böschungsfüße. Lege für jede Kante die Neigung nach innen fest. Bei einem Wert von 0 bleibt der ursprüngliche Randübergang erhalten.",
+    "ru": "Проектные отметки точек задают условную плоскость верхней площадки. Выбранные внешние стороны задают подошвы откосов. Задайте уклон внутрь для каждой стороны. При значении 0 сохраняется исходный переход по краю.",
     "source_locations": [
       "src/ui/overlay.cpp:2460:32"
     ]
   },
   {
     "original": "Point heights: virtual crown plane (custom side slopes)",
-    "en": "Point heights: virtual crown plane (custom side slopes)",
-    "de": "Punkthöhen: virtuelle Kronenebene (individuelle Böschungsneigungen)",
-    "ru": "Отметки точек: условная плоскость верхней площадки (индивидуальные уклоны откосов)",
+    "en": "Point target heights: virtual crown plane (custom side slopes)",
+    "de": "Sollhöhen der Punkte: Ebene der Kronenfläche (individuelle Böschungsneigungen)",
+    "ru": "Проектные отметки точек: условная плоскость верхней площадки (индивидуальные уклоны откосов)",
     "source_locations": [
       "src/ui/overlay.cpp:2399:49"
     ]
@@ -4042,10 +4042,10 @@
     ]
   },
   {
-    "original": "Precise coordinate placement\nEnter exact X/Z coordinates or use Pick reference on map.\nA map click only sets the reference; it does not create the planning.\nThe preview stays visible and updates with coordinates, rotation and height settings.\n\nUse the Create or Place button to confirm.\nNo terrain changes or earthworks start.",
-    "en": "Precise coordinate placement\nEnter exact X/Z coordinates or use Pick reference point on map. Clicking the map only sets the reference point; it does not create the plan.\nThe preview stays visible and updates when coordinates, rotation or height settings change.\n\nConfirm with the appropriate Create or Place button. The terrain is unchanged and no earthworks are started.",
-    "de": "Präzise Platzierung anhand von Koordinaten\nGib exakte X/Z-Koordinaten ein oder verwende „Bezugspunkt auf der Karte wählen“. Ein Klick auf die Karte legt nur den Bezugspunkt fest und erstellt noch keine Planung.\nDie Vorschau bleibt sichtbar und passt sich Änderungen an Koordinaten, Drehwinkel oder Höheneinstellungen an.\n\nBestätige die Platzierung mit der entsprechenden Schaltfläche zum Erstellen oder Platzieren. Das Gelände bleibt unverändert und es werden keine Erdarbeiten gestartet.",
-    "ru": "Точное размещение по координатам\nВведите точные координаты X/Z или воспользуйтесь командой «Выбрать опорную точку на карте». Щелчок по карте только задаёт опорную точку, не создавая план.\nПредпросмотр остаётся видимым и обновляется при изменении координат, угла поворота или настроек высот.\n\nПодтвердите размещение соответствующей кнопкой создания копии или размещения шаблона. Рельеф не изменяется, земляные работы не начинаются.",
+    "original": "blueprint.precise.placement.help",
+    "en": "Precise coordinate placement\nEnter exact X/Z coordinates or select \"Pick reference point on map\". While selecting the reference point, hold Ctrl and use the mouse wheel to rotate the preview in 5° steps. Clicking the map sets the reference point and current rotation angle without creating a plan.\nThe preview updates when coordinates, rotation or height settings change.\n\nSelect \"Confirm placement\" to create the plan. The terrain remains unchanged and no earthworks start.\nEsc cancels reference point selection without placing the blueprint.",
+    "de": "Präzise Platzierung anhand von Koordinaten\nGib exakte X/Z-Koordinaten ein oder klicke auf \"Bezugspunkt auf der Karte wählen\". Halte während der Bezugspunktauswahl die Strg-Taste gedrückt und drehe die Vorschau mit dem Mausrad in 5°-Schritten. Ein Klick auf die Karte übernimmt den Bezugspunkt und den aktuellen Drehwinkel, erstellt aber noch keine Planung.\nDie Vorschau passt sich Änderungen an Koordinaten, Drehwinkel oder Höheneinstellungen an.\n\nKlicke auf \"Platzierung bestätigen\", um die Planung zu erstellen. Das Gelände bleibt unverändert und es werden keine Erdarbeiten gestartet.\nMit Esc brichst du die Auswahl des Bezugspunkts auf der Karte ab, ohne die Vorlage zu platzieren.",
+    "ru": "Точное размещение по координатам\nВведите точные координаты X/Z или нажмите \"Выбрать опорную точку на карте\". При выборе опорной точки удерживайте Ctrl и вращайте колесо мыши для поворота контура с шагом 5°. Щелчок по карте задаёт опорную точку и текущий угол поворота, но не создаёт план.\nПредпросмотр обновляется при изменении координат, угла поворота или настроек высот.\n\nНажмите \"Подтвердить размещение\", чтобы создать план. Рельеф не изменяется, земляные работы не начинаются.\nКлавиша Esc отменяет выбор опорной точки на карте без размещения шаблона.",
     "source_locations": [
       "src/ui/blueprint_overlay.inl:264:216"
     ]
@@ -4070,9 +4070,9 @@
   },
   {
     "original": "Precision dimensions\nCreate an exact rectangular footprint using four Site points.\n\nLength = P1-P2; width = P2-P3. Heading is absolute: +X = 0 degrees, +Z = 90 degrees.\n\nChoose a fixed corner. Apply Dimensions moves only the other points horizontally.",
-    "en": "Precise dimensions\nCreate an exact rectangular outline using four Site points.\n\nLength = P1-P2; width = P2-P3. The orientation is absolute: +X = 0°, +Z = 90°.\n\nChoose a fixed corner. Apply Dimensions moves only the other points horizontally.",
-    "de": "Exakte Maße\nErstelle einen exakt rechteckigen Umriss aus vier Planungspunkten.\n\nLänge = P1-P2; Breite = P2-P3. Die Ausrichtung ist absolut: +X = 0°, +Z = 90°.\n\nWähle eine feste Ecke. „Maße übernehmen“ verschiebt nur die übrigen Punkte in der Horizontalen.",
-    "ru": "Точные размеры\nСоздайте точный прямоугольный контур по четырём точкам участка.\n\nДлина = P1-P2; ширина = P2-P3. Ориентация задаётся абсолютным углом: +X = 0°, +Z = 90°.\n\nВыберите неподвижный угол. Команда «Применить размеры» перемещает только остальные точки в горизонтальной плоскости.",
+    "en": "Precise dimensions\nCreate an exact rectangular outline using four Site points.\n\nLength = P1-P2; width = P2-P3. The orientation is absolute: +X = 0°, +Z = 90°.\n\nChoose a fixed corner. \"Apply Dimensions\" moves only the other points horizontally.\nMinus and plus change length and width by 1 m and angles by 1°.",
+    "de": "Exakte Maße\nErstelle einen exakt rechteckigen Umriss aus vier Planungspunkten.\n\nLänge = P1-P2; Breite = P2-P3. Die Ausrichtung ist absolut: +X = 0°, +Z = 90°.\n\nWähle eine feste Ecke. \"Maße übernehmen\" verschiebt nur die übrigen Punkte in der Horizontalen.\nMinus und Plus ändern Länge und Breite um 1 m und Winkel um 1°.",
+    "ru": "Точные размеры\nСоздайте точный прямоугольный контур по четырём точкам участка.\n\nДлина = P1-P2; ширина = P2-P3. Ориентация задаётся абсолютным углом: +X = 0°, +Z = 90°.\n\nВыберите неподвижный угол. Команда \"Применить размеры\" перемещает только остальные точки в горизонтальной плоскости.\nМинус и плюс изменяют длину и ширину на 1 м, углы на 1°.",
     "source_locations": [
       "src/ui/overlay.cpp:1960:84"
     ]
@@ -4098,17 +4098,17 @@
   {
     "original": "Preview only. Anchor height stays fixed. All point heights are updated together only on Apply Ramp.",
     "en": "Preview only. The anchor point retains its target height. All point heights are updated together when you click Apply Grading.",
-    "de": "Nur Vorschau. Die Sollhöhe des Ankerpunkts bleibt unverändert. Erst mit „Flächenplanung übernehmen“ werden alle Sollhöhen der Punkte gemeinsam aktualisiert.",
-    "ru": "Только предпросмотр. Проектная отметка опорной точки не меняется. Все проектные отметки точек обновляются одновременно при нажатии «Применить планировку».",
+    "de": "Nur Vorschau. Die Sollhöhe des Ankerpunkts bleibt unverändert. Erst mit \"Flächenplanung übernehmen\" werden alle Sollhöhen der Punkte gemeinsam aktualisiert.",
+    "ru": "Только предпросмотр. Проектная отметка опорной точки не меняется. Все проектные отметки точек обновляются одновременно при нажатии \"Применить планировку\".",
     "source_locations": [
       "src/ui/overlay.cpp:2448:53"
     ]
   },
   {
     "original": "Preview other Slope Editor",
-    "en": "Preview other Slope Editor changes",
-    "de": "Vorschau aus dem Neigungseditor",
-    "ru": "Предпросмотр из редактора уклонов",
+    "en": "Preview changes from the Slope Editor",
+    "de": "Vorschau der Änderungen aus dem Neigungseditor",
+    "ru": "Предпросмотр изменений из редактора уклонов",
     "source_locations": [
       "src/ui/terrain_section_overlay.inl:230:110"
     ]
@@ -4116,7 +4116,7 @@
   {
     "original": "Profile applied to Site planning. Terrain unchanged; Undo restores the previous plan.",
     "en": "Profile applied to the Site plan. The terrain is unchanged. Undo restores the previous plan.",
-    "de": "Profil in die Planung übernommen. Das Gelände bleibt unverändert. „Rückgängig“ stellt den vorherigen Plan wieder her.",
+    "de": "Profil in die Planung übernommen. Das Gelände bleibt unverändert. \"Rückgängig\" stellt den vorherigen Plan wieder her.",
     "ru": "Профиль применён к плану участка. Рельеф не изменён. Команда отмены восстанавливает предыдущий план.",
     "source_locations": [
       "src/runtime/runtime.cpp:988:65"
@@ -4156,8 +4156,8 @@
   {
     "original": "Project assigned. It will not start until you press Start.",
     "en": "Facility assigned. Work will not begin until you press Start.",
-    "de": "Betriebshof zugewiesen. Die Arbeiten beginnen erst, wenn du auf „Starten“ klickst.",
-    "ru": "База назначена. Работы начнутся только после нажатия кнопки «Начать».",
+    "de": "Betriebshof zugewiesen. Die Arbeiten beginnen erst, wenn du auf \"Starten\" klickst.",
+    "ru": "База назначена. Работы начнутся только после нажатия кнопки \"Начать\".",
     "source_locations": [
       "src/runtime/runtime.cpp:1736:19"
     ]
@@ -4342,7 +4342,7 @@
   {
     "original": "Ramp planned; terrain unchanged. Undo restores the previous geometry.",
     "en": "Grading planned. The terrain is unchanged. Undo restores the previous geometry.",
-    "de": "Flächenplanung übernommen. Das Gelände bleibt unverändert. „Rückgängig“ stellt die vorherige Geometrie wieder her.",
+    "de": "Flächenplanung übernommen. Das Gelände bleibt unverändert. \"Rückgängig\" stellt die vorherige Geometrie wieder her.",
     "ru": "Планировка задана. Рельеф не изменён. Команда отмены восстанавливает прежнюю геометрию.",
     "source_locations": [
       "src/runtime/runtime.cpp:1517:17"
@@ -4369,8 +4369,8 @@
   {
     "original": "Read-only diagnostic. Click Find buildings, then click near a building.",
     "en": "Read-only diagnostic. Click Find buildings, then click near a building.",
-    "de": "Schreibgeschützte Diagnose. Klicke auf „Gebäude suchen“ und anschließend in die Nähe eines Gebäudes.",
-    "ru": "Диагностика только для чтения. Нажмите «Найти здания», затем щёлкните рядом со зданием.",
+    "de": "Schreibgeschützte Diagnose. Klicke auf \"Gebäude suchen\" und anschließend in die Nähe eines Gebäudes.",
+    "ru": "Диагностика только для чтения. Нажмите \"Найти здания\", затем щёлкните рядом со зданием.",
     "source_locations": [
       "src/runtime/workforce_probe.h:38:22"
     ]
@@ -4680,9 +4680,9 @@
   },
   {
     "original": "Restore default Projects and Site Editor positions, sizes, and point table dimensions.",
-    "en": "Restore the default positions and sizes of the Projects window and Site Editor, and the default point table dimensions.",
-    "de": "Setzt Position und Größe des Projektfensters und der Flächenplanung sowie die Maße der Punkttabelle auf die Standardwerte zurück.",
-    "ru": "Восстанавливает исходное положение и размеры окна проектов и редактора участка, а также размеры таблицы точек.",
+    "en": "Restore the default positions and sizes of all Earthworks windows, and the default point table dimensions.",
+    "de": "Setzt Position und Größe aller Earthworks-Fenster sowie die Maße der Punkttabelle auf die Standardwerte zurück.",
+    "ru": "Восстанавливает исходное положение и размеры всех окон Earthworks, а также размеры таблицы точек.",
     "source_locations": [
       "src/ui/overlay.cpp:1166:45"
     ]
@@ -4762,9 +4762,9 @@
   },
   {
     "original": "Rotate only\nTurn any complete shape by a relative angle without resizing it. Enter the rotation change in degrees, then apply.",
-    "en": "Rotate only\nRotate any complete outline by a relative angle without resizing it. Enter the rotation angle in degrees, then select Apply Rotation.",
-    "de": "Nur drehen\nDrehe einen vollständigen Umriss um einen relativen Winkel, ohne seine Maße zu ändern. Gib den Drehwinkel in Grad ein und wähle „Drehung übernehmen“.",
-    "ru": "Только поворот\nПоверните любой завершённый контур на относительный угол без изменения размеров. Введите угол в градусах и нажмите «Применить поворот».",
+    "en": "Rotate only\nRotate any complete outline by a relative angle without resizing it. Enter the rotation angle in degrees, then select \"Apply Rotation\".\nMinus and plus change the angle by 1°.",
+    "de": "Nur drehen\nDrehe einen vollständigen Umriss um einen relativen Winkel, ohne seine Maße zu ändern. Gib den Drehwinkel in Grad ein und wähle \"Drehung übernehmen\".\nMinus und Plus ändern den Winkel um 1°.",
+    "ru": "Только поворот\nПоверните любой завершённый контур на относительный угол без изменения размеров. Введите угол в градусах и нажмите \"Применить поворот\".\nМинус и плюс изменяют угол на 1°.",
     "source_locations": [
       "src/ui/overlay.cpp:1962:178"
     ]
@@ -4780,10 +4780,10 @@
     ]
   },
   {
-    "original": "Rotation pivot\nChoose Center or a Site point as the rotation pivot. This also applies when holding Ctrl and dragging inside the grid with the left mouse button.",
-    "en": "Rotation pivot\nChoose Center or a Site point as the pivot. This also applies when you hold Ctrl and drag inside the grid with the left mouse button.",
-    "de": "Drehpunkt\nWähle den Mittelpunkt oder einen Planungspunkt als Drehpunkt. Diese Auswahl gilt auch, wenn du innerhalb des Rasters bei gedrückter Strg-Taste mit der linken Maustaste ziehst.",
-    "ru": "Точка вращения\nВыберите центр или точку участка в качестве точки вращения. Этот выбор также действует при перетаскивании внутри сетки левой кнопкой мыши с нажатой клавишей Ctrl.",
+    "original": "dimensions.pivot.help",
+    "en": "Rotation pivot\nChoose Center or a Site point as the pivot. This also applies when you hold Ctrl and scroll inside the grid.",
+    "de": "Drehpunkt\nWähle den Mittelpunkt oder einen Planungspunkt als Drehpunkt. Diese Auswahl gilt auch, wenn du innerhalb des Rasters bei gedrückter Strg-Taste scrollst.",
+    "ru": "Точка вращения\nВыберите центр или точку участка в качестве точки вращения. Этот выбор также действует при прокрутке колеса мыши внутри сетки с нажатой клавишей Ctrl.",
     "source_locations": [
       "src/ui/overlay.cpp:1989:112"
     ]
@@ -4838,7 +4838,7 @@
     "original": "Safe angles is set to Roads: this Site exceeds 16% grade (about 9.09 degrees).",
     "en": "Safe Angles is set to Roads: the Site exceeds a slope of 16% (about 9.09°).",
     "de": "Neigungsgrenzen: Straßen. Die Planungsfläche überschreitet eine Neigung von 16 % (ca. 9,09°).",
-    "ru": "Ограничение уклона: «Дороги». Уклон участка превышает 16 % (около 9,09°).",
+    "ru": "Ограничение уклона: \"Дороги\". Уклон участка превышает 16 % (около 9,09°).",
     "source_locations": [
       "src/runtime/runtime.cpp:490:14"
     ]
@@ -4847,7 +4847,7 @@
     "original": "Safe angles is set to Vanilla: this Site exceeds 37 degrees (about 75.4% grade).",
     "en": "Safe Angles is set to Vanilla: the Site exceeds a slope of 37° (about 75.4%).",
     "de": "Neigungsgrenzen: Basisspiel. Die Planungsfläche überschreitet eine Neigung von 37° (ca. 75,4 %).",
-    "ru": "Ограничение уклона: «Базовая игра». Уклон участка превышает 37° (около 75,4 %).",
+    "ru": "Ограничение уклона: \"Базовая игра\". Уклон участка превышает 37° (около 75,4 %).",
     "source_locations": [
       "src/runtime/runtime.cpp:493:14"
     ]
@@ -5209,8 +5209,8 @@
   {
     "original": "Select one or more planning points, click Sample selected, then click the terrain to sample its height.\nAll selected points receive that height as their target height.\nOnly the terrain height is sampled, not the shape or geometry of the Site.\nSampling changes the plan, not the terrain. Active earthworks are paused for editing.",
     "en": "Select one or more planning points. Click Sample selected, then click the terrain to measure its height.\nAll selected points receive the measured height as their target height.\nThe outline and horizontal position of the Site remain unchanged.\nThis changes the plan, not the terrain. Active earthworks are paused for editing.",
-    "de": "Wähle einen oder mehrere Planungspunkte aus. Klicke auf „Höhe übernehmen“ und anschließend auf das Gelände, um dessen Höhe zu messen.\nDie gemessene Höhe wird als Sollhöhe für alle ausgewählten Punkte übernommen.\nUmriss und Lage der Planungsfläche bleiben unverändert.\nNur die Planung wird geändert, nicht das Gelände. Laufende Erdarbeiten werden für die Bearbeitung pausiert.",
-    "ru": "Выберите одну или несколько точек участка. Нажмите «Взять высоту рельефа», затем щёлкните по рельефу, чтобы измерить его высоту.\nИзмеренная высота станет проектной отметкой всех выбранных точек.\nКонтур и положение участка в плане не изменятся.\nИзменяется только план, а не рельеф. Текущие земляные работы приостанавливаются на время редактирования.",
+    "de": "Wähle einen oder mehrere Planungspunkte aus. Klicke auf \"Höhe übernehmen\" und anschließend auf das Gelände, um dessen Höhe zu messen.\nDie gemessene Höhe wird als Sollhöhe für alle ausgewählten Punkte übernommen.\nUmriss und Lage der Planungsfläche bleiben unverändert.\nNur die Planung wird geändert, nicht das Gelände. Laufende Erdarbeiten werden für die Bearbeitung pausiert.",
+    "ru": "Выберите одну или несколько точек участка. Нажмите \"Взять высоту рельефа\", затем щёлкните по рельефу, чтобы измерить его высоту.\nИзмеренная высота станет проектной отметкой всех выбранных точек.\nКонтур и положение участка в плане не изменятся.\nИзменяется только план, а не рельеф. Текущие земляные работы приостанавливаются на время редактирования.",
     "source_locations": [
       "src/ui/overlay.cpp:2579:88"
     ]
@@ -5218,8 +5218,8 @@
   {
     "original": "Select your Earthworks facility in the Projects tab, then assign it to the selected project.",
     "en": "Select your Earthworks Facility in the Projects tab, then assign it to the selected Project.",
-    "de": "Wähle deinen Earthworks-Betriebshof im Reiter „Projekte“ aus und weise ihn dem ausgewählten Projekt zu.",
-    "ru": "Выберите базу Earthworks на вкладке «Проекты» и назначьте её выбранному проекту.",
+    "de": "Wähle deinen Earthworks-Betriebshof im Reiter \"Projekte\" aus und weise ihn dem ausgewählten Projekt zu.",
+    "ru": "Выберите базу Earthworks на вкладке \"Проекты\" и назначьте её выбранному проекту.",
     "source_locations": [
       "src/runtime/runtime.cpp:1169:21"
     ]
@@ -5253,9 +5253,9 @@
   },
   {
     "original": "Set a precise slope between two different planning points.\nFrom P keeps its current target height. To P is adjusted.\nPositive values rise; negative values descend; 0 is level.\nUse percent or degrees. All other point heights stay unchanged.\nApply Slope updates the plan, not the terrain.",
-    "en": "Set a precise slope between two different planning points.\nThe start point (From P) keeps its current target height. The end point (To P) is adjusted.\nPositive values produce an uphill slope, negative values a downhill slope, and 0 a level surface.\nEnter the slope in percent or degrees. All other point heights remain unchanged.\nApply Slope updates the plan, not the terrain.",
-    "de": "Lege eine genaue Neigung zwischen zwei verschiedenen Planungspunkten fest.\nDer Ausgangspunkt behält seine aktuelle Sollhöhe. Die Sollhöhe des Zielpunkts wird angepasst.\nPositive Werte ergeben eine Steigung, negative ein Gefälle. Bei 0 verläuft die Verbindung waagerecht.\nGib die Neigung in Prozent oder Grad ein. Alle übrigen Punkthöhen bleiben unverändert.\n„Neigung übernehmen“ ändert die Planung, nicht das Gelände.",
-    "ru": "Задайте точный уклон между двумя разными точками участка.\nНачальная точка сохраняет текущую проектную отметку. Отметка конечной точки изменяется.\nПоложительные значения задают подъём, отрицательные - спуск. При 0 линия между точками горизонтальна.\nВведите уклон в процентах или градусах. Отметки остальных точек не изменяются.\nКоманда «Применить уклон» изменяет план, а не рельеф.",
+    "en": "Set a precise slope between two different planning points.\nThe start point (From P) keeps its current target height. The end point (To P) is adjusted.\nPositive values produce an uphill slope, negative values a downhill slope, and 0 a level connection.\nEnter the slope in percent or degrees. All other point heights remain unchanged.\n\"Apply Slope\" updates the plan, not the terrain.\nMinus and plus change the value by 0.1 percentage points or 0.1°.",
+    "de": "Lege eine genaue Neigung zwischen zwei verschiedenen Planungspunkten fest.\nDer Ausgangspunkt behält seine aktuelle Sollhöhe. Die Sollhöhe des Zielpunkts wird angepasst.\nPositive Werte ergeben eine Steigung, negative ein Gefälle. Bei 0 verläuft die Verbindung waagerecht.\nGib die Neigung in Prozent oder Grad ein. Alle übrigen Punkthöhen bleiben unverändert.\n\"Neigung übernehmen\" ändert die Planung, nicht das Gelände.\nMit Minus und Plus änderst du den Wert um jeweils 0,1 Prozentpunkte oder 0,1°.",
+    "ru": "Задайте точный уклон между двумя разными точками участка.\nНачальная точка сохраняет текущую проектную отметку. Отметка конечной точки изменяется.\nПоложительные значения задают подъём, отрицательные - спуск. При 0 линия между точками горизонтальна.\nВведите уклон в процентах или градусах. Отметки остальных точек не изменяются.\nКоманда \"Применить уклон\" изменяет план, а не рельеф.\nМинус и плюс изменяют значение на 0,1 процентного пункта или 0,1°.",
     "source_locations": [
       "src/ui/overlay.cpp:2421:96"
     ]
@@ -5454,8 +5454,8 @@
   },
   {
     "original": "Site changed; profile now follows the updated planning.",
-    "en": "Site changed. The profile now reflects the updated plan.",
-    "de": "Planungsfläche geändert. Das Profil zeigt nun den aktualisierten Plan.",
+    "en": "The Site changed. The profile now reflects the updated plan.",
+    "de": "Die Planungsfläche wurde geändert. Das Profil zeigt nun die aktualisierte Planung.",
     "ru": "Участок изменён. Профиль теперь соответствует обновлённому плану.",
     "source_locations": [
       "src/ui/terrain_section_overlay.inl:181:71"
@@ -5857,7 +5857,7 @@
   {
     "original": "Terrain Cross Section Editor\nCompare real terrain with the planned Site.\n\nTypical uses:\nInspect embankments, cuttings, ramps and local height differences.\n\nHow to use:\nSelect a section line to inspect the terrain. Drag the planning controls to adjust the planned profile.\n\nApply Changes:\nUpdates the same Site used by the other planning editors. Existing terrain remains unchanged. Undo restores the previous planning.\n\nThis editor is optional. Normal earthworks do not require a terrain section.",
     "en": "Terrain Cross Section Editor\nCompare the existing terrain with the planned Site.\n\nTypical uses:\nInspect embankments, cuttings, sloped connections and local height differences.\n\nHow to use:\nSelect a section line to inspect the terrain. Drag the profile points to adjust the planned profile.\n\nApply changes:\nUpdates the same Site used by the other planning editors. The existing terrain remains unchanged. Undo restores the previous plan.\n\nThis editor is optional. Normal earthworks do not require a terrain section.",
-    "de": "Geländeprofil-Editor\nVergleiche das vorhandene Gelände mit der geplanten Fläche.\n\nTypische Anwendungen:\nUntersuche Dämme, Einschnitte, geneigte Verbindungen und örtliche Höhenunterschiede.\n\nBedienung:\nWähle eine Schnittlinie, um das Gelände zu untersuchen. Ziehe die Profilpunkte, um das geplante Profil anzupassen.\n\nÄnderungen übernehmen:\nDiese Funktion aktualisiert dieselbe Planungsfläche, die auch die anderen Planungseditoren verwenden. Das vorhandene Gelände bleibt unverändert. „Rückgängig“ stellt den vorherigen Plan wieder her.\n\nDieser Editor ist optional. Für normale Erdarbeiten ist kein Geländeschnitt erforderlich.",
+    "de": "Geländeprofil-Editor\nVergleiche das vorhandene Gelände mit der geplanten Fläche.\n\nTypische Anwendungen:\nUntersuche Dämme, Einschnitte, geneigte Verbindungen und örtliche Höhenunterschiede.\n\nBedienung:\nWähle eine Schnittlinie, um das Gelände zu untersuchen. Ziehe die Profilpunkte, um das geplante Profil anzupassen.\n\nÄnderungen übernehmen:\nDiese Funktion aktualisiert dieselbe Planungsfläche, die auch die anderen Planungseditoren verwenden. Das vorhandene Gelände bleibt unverändert. \"Rückgängig\" stellt den vorherigen Plan wieder her.\n\nDieser Editor ist optional. Für normale Erdarbeiten ist kein Geländeschnitt erforderlich.",
     "ru": "Редактор профиля рельефа\nСравните существующий рельеф с проектным рельефом участка.\n\nТипичные задачи:\nАнализ насыпей, выемок, наклонных съездов и местных перепадов высот.\n\nПорядок работы:\nВыберите линию сечения для анализа рельефа. Перетаскивайте точки профиля, чтобы изменить проектный профиль.\n\nПрименить изменения:\nОбновляется тот же участок, который используется в других редакторах планирования. Существующий рельеф не меняется. Команда отмены восстанавливает предыдущий план.\n\nЭтот редактор необязателен. Для обычных земляных работ строить сечение не требуется.",
     "source_locations": [
       "src/ui/terrain_section_overlay.inl:196:140"
@@ -6234,9 +6234,9 @@
   },
   {
     "original": "This diagram shows the planned mathematical terrain shape,\nnot the actual map or the finished 3D terrain.\nGreen: planned crown or standard ramp plane.\nBrown: area occupied by custom side slopes.\nOrange: anchor point. Selected edge labels show custom inward grades in percent.\nBlue (L): longitudinal slope. Purple (T): transverse slope.\nProfiles show the virtual plane over projected footprint spans.\nVertical tilt is exaggerated; these are not terrain cross-sections.\nCrown size and shape depend on terrain heights, target heights\nand slope settings. Standard edge transitions and native terrain\ninterpolation can affect the final terrain shape.",
-    "en": "This diagram shows the mathematical model of the planned surface, not the actual map or finished 3D terrain.\nGreen: planned crown or standard surface plane.\nBrown: area occupied by custom side slopes.\nOrange: anchor point. Selected edge labels show custom inward slopes in percent.\nBlue (L): longitudinal slope. Purple (T): transverse slope.\nThe profiles show the virtual plane over the projected extents of the Site.\nVertical tilt is exaggerated; these are not terrain cross-sections.\nCrown size and shape depend on existing terrain heights, target heights and slope settings. Standard edge transitions and native terrain interpolation may affect the final shape.",
-    "de": "Das Diagramm zeigt das mathematische Modell der geplanten Fläche, nicht die tatsächliche Karte oder das fertige 3D-Gelände.\nGrün: geplante Kronenfläche oder geplante Ebene ohne individuelle Böschungen.\nBraun: Fläche der individuellen Böschungen.\nOrange: Ankerpunkt. Beschriftete Kanten zeigen die eingestellte Neigung nach innen in Prozent.\nBlau (L): Längsneigung. Violett (T): Querneigung.\nDie Profile zeigen die virtuelle Ebene über die projizierte Ausdehnung der Planungsfläche.\nDie Neigung wird überhöht dargestellt; es handelt sich nicht um Geländeschnitte.\nGröße und Form der Kronenfläche hängen von den vorhandenen Geländehöhen, den Sollhöhen und den Neigungseinstellungen ab. Standardmäßige Randübergänge und die spielinterne Geländeinterpolation können die endgültige Geländeform beeinflussen.",
-    "ru": "Диаграмма показывает математическую модель проектной поверхности, а не фактическую карту или готовый трёхмерный рельеф.\nЗелёный: проектная верхняя площадка или стандартная проектная плоскость.\nКоричневый: зона индивидуальных откосов.\nОранжевый: опорная точка. Подписи выбранных сторон показывают уклоны внутрь в процентах.\nСиний (L): продольный уклон. Фиолетовый (T): поперечный уклон.\nПрофили показывают условную плоскость в пределах проекции участка.\nНаклон показан в увеличенном масштабе по вертикали; это не сечения рельефа.\nРазмер и форма верхней площадки зависят от существующих отметок рельефа, проектных отметок и настроек уклонов. Стандартные переходы по краям и интерполяция рельефа в игре могут влиять на окончательную форму.",
+    "en": "This diagram shows the mathematical model of the planned surface, not the actual map or finished 3D terrain.\nGreen: planned crown or planned plane without custom side slopes.\nBrown: area occupied by custom side slopes.\nOrange: anchor point. Selected edge labels show custom inward slopes in percent.\nBlue (L): longitudinal slope. Purple (T): transverse slope.\nThe profiles show the planned plane over the projected extents of the Site.\nVertical tilt is exaggerated; these are not terrain cross-sections.\nCrown size and shape depend on existing terrain heights, target heights and slope settings. Standard edge transitions and native terrain interpolation may affect the final shape.",
+    "de": "Das Diagramm zeigt das mathematische Modell der geplanten Fläche, nicht die tatsächliche Karte oder das fertige 3D-Gelände.\nGrün: geplante Kronenfläche oder geplante Ebene ohne individuelle Böschungen.\nBraun: Fläche der individuellen Böschungen.\nOrange: Ankerpunkt. Beschriftete Kanten zeigen die eingestellte Neigung nach innen in Prozent.\nBlau (L): Längsneigung. Violett (T): Querneigung.\nDie Profile zeigen die geplante Ebene über die Ausdehnung der Planungsfläche.\nDie Neigung wird überhöht dargestellt; es handelt sich nicht um Geländeschnitte.\nGröße und Form der Kronenfläche hängen von den vorhandenen Geländehöhen, den Sollhöhen und den Neigungseinstellungen ab. Standardmäßige Randübergänge und die spielinterne Geländeinterpolation können die endgültige Geländeform beeinflussen.",
+    "ru": "Диаграмма показывает математическую модель проектной поверхности, а не фактическую карту или готовый трёхмерный рельеф.\nЗелёный: проектная верхняя площадка или проектная плоскость без индивидуальных откосов.\nКоричневый: зона индивидуальных откосов.\nОранжевый: опорная точка. Подписи выбранных сторон показывают уклоны внутрь в процентах.\nСиний (L): продольный уклон. Фиолетовый (T): поперечный уклон.\nПрофили показывают проектную плоскость в пределах проекции участка.\nНаклон показан в увеличенном масштабе по вертикали; это не сечения рельефа.\nРазмер и форма верхней площадки зависят от существующих отметок рельефа, проектных отметок и настроек уклонов. Стандартные переходы по краям и интерполяция рельефа в игре могут влиять на окончательную форму.",
     "source_locations": [
       "src/ui/overlay.cpp:1792:82"
     ]
@@ -6459,8 +6459,8 @@
   },
   {
     "original": "Warning: planned surface exceeds Safe angles limit.",
-    "en": "Warning: the planned surface exceeds the Safe angles limit.",
-    "de": "Warnung: Die geplante Fläche überschreitet die eingestellte Neigungsgrenze.",
+    "en": "Warning: the planned surface exceeds the selected Safe Angles limit.",
+    "de": "Warnung: Die geplante Oberfläche überschreitet die eingestellte Neigungsgrenze.",
     "ru": "Внимание: уклон проектной поверхности превышает заданный предел.",
     "source_locations": [
       "src/ui/overlay.cpp:2453:106",
@@ -6480,8 +6480,8 @@
   {
     "original": "Within this distance, facilities contribute 100%. Efficiency falls linearly to 50% at Medium.",
     "en": "Facilities contribute 100% within this distance. Between Near and Medium, efficiency decreases linearly to 50%.",
-    "de": "Bis zu dieser Entfernung werden 100 % der Betriebshofleistung angerechnet. Zwischen den Einstellungen „Nah“ und „Mittel“ sinkt der Anteil linear auf 50 %.",
-    "ru": "В пределах этого расстояния учитывается 100 % производительности баз. Между значениями «Близко» и «Средне» доля линейно снижается до 50 %.",
+    "de": "Bis zu dieser Entfernung werden 100 % der Betriebshofleistung angerechnet. Zwischen den Einstellungen \"Nah\" und \"Mittel\" sinkt der Anteil linear auf 50 %.",
+    "ru": "В пределах этого расстояния учитывается 100 % производительности баз. Между значениями \"Близко\" и \"Средне\" доля линейно снижается до 50 %.",
     "source_locations": [
       "src/ui/overlay.cpp:1162:80"
     ]
@@ -6669,45 +6669,45 @@
   },
   {
     "original": "Blueprint saved: %s",
-    "en": "Blueprint “%s” saved successfully.",
-    "de": "Vorlage „%s“ erfolgreich gespeichert.",
-    "ru": "Шаблон «%s» успешно сохранён.",
+    "en": "Blueprint \"%s\" saved successfully.",
+    "de": "Vorlage \"%s\" erfolgreich gespeichert.",
+    "ru": "Шаблон \"%s\" успешно сохранён.",
     "source_locations": [
       "R8.3D new naming/message key"
     ]
   },
   {
     "original": "Imported: %s",
-    "en": "Blueprint “%s” imported successfully.",
-    "de": "Vorlage „%s“ erfolgreich importiert.",
-    "ru": "Шаблон «%s» успешно импортирован.",
+    "en": "Blueprint \"%s\" imported successfully.",
+    "de": "Vorlage \"%s\" erfolgreich importiert.",
+    "ru": "Шаблон \"%s\" успешно импортирован.",
     "source_locations": [
       "R8.3D new naming/message key"
     ]
   },
   {
     "original": "Renamed: %s",
-    "en": "Blueprint renamed to “%s”.",
-    "de": "Vorlage in „%s“ umbenannt.",
-    "ru": "Шаблон переименован в «%s».",
+    "en": "Blueprint renamed to \"%s\".",
+    "de": "Vorlage in \"%s\" umbenannt.",
+    "ru": "Шаблон переименован в \"%s\".",
     "source_locations": [
       "R8.3D new naming/message key"
     ]
   },
   {
     "original": "Exported: %s",
-    "en": "Blueprint “%s” exported successfully.",
-    "de": "Vorlage „%s“ erfolgreich exportiert.",
-    "ru": "Шаблон «%s» успешно экспортирован.",
+    "en": "Blueprint \"%s\" exported successfully.",
+    "de": "Vorlage \"%s\" erfolgreich exportiert.",
+    "ru": "Шаблон \"%s\" успешно экспортирован.",
     "source_locations": [
       "R8.3D new naming/message key"
     ]
   },
   {
     "original": "Blueprint deleted: %s",
-    "en": "Blueprint “%s” deleted successfully.",
-    "de": "Vorlage „%s“ erfolgreich gelöscht.",
-    "ru": "Шаблон «%s» успешно удалён.",
+    "en": "Blueprint \"%s\" deleted successfully.",
+    "de": "Vorlage \"%s\" erfolgreich gelöscht.",
+    "ru": "Шаблон \"%s\" успешно удалён.",
     "source_locations": [
       "R8.3D new naming/message key"
     ]
@@ -6738,5 +6738,14 @@
     "en": "Could not migrate existing blueprints. Original files are retained.",
     "de": "Vorhandene Vorlagen konnten nicht übernommen werden. Die Originaldateien bleiben erhalten.",
     "ru": "Не удалось перенести существующие шаблоны. Исходные файлы сохранены."
+  },
+  {
+    "original": "Height placement mode",
+    "en": "Height mode",
+    "de": "Höhenmodus",
+    "ru": "Режим высот",
+    "source_locations": [
+      "src/ui/blueprint_overlay.inl"
+    ]
   }
 ]

@@ -8,7 +8,7 @@ Earthworks Planning `0.16.107-r8-5b-fix3` targets:
 - Windows x64, DirectX 11.1.
 - TesmioLoader v0.4.6, Tesmio API 4.
 
-The Tesmio installation route and the Fix3 development build were accepted in this configuration. Compatibility with other game versions, loader versions and rendering configurations is not established by that acceptance.
+The Tesmio installation route and the planning and interface changes were reviewed in this configuration. The final reference-field layout adjustment has not been separately reviewed in game. Compatibility with other game versions, loader versions and rendering configurations is not established. Older Earthworks builds have not been verified to reproduce the new mixed cut/fill grading plans. Keep backups of saves and blueprints before switching versions.
 
 ## Loader setup
 
@@ -18,7 +18,7 @@ Republic Mod Loader (RML) 1.0.1 is retained as a fallback implementation, not a 
 
 ## Languages
 
-The mod interface provides Deutsch (German), English and Русский (Russian), with a persistent selection in Settings. Native names and descriptions for all three facilities are supplied in these languages and follow the game client's language independently of the mod interface. Native German building localization was confirmed; native English and Russian client runtime checks are not part of that confirmation.
+The mod interface provides Deutsch (German), English and Русский (Russian), with English as the default on first use and a persistent selection in Settings. Native names and descriptions for all three facilities are supplied in these languages and follow the game client's language independently of the mod interface. Native German building localization was confirmed; native English and Russian client runtime checks are not part of that confirmation.
 
 ## Native hooks
 

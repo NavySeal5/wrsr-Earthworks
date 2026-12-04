@@ -3,6 +3,7 @@
 #include "localization.h"
 #include "state_store.h"
 #include "custom_ramp.h"
+#include "precision_dimensions.h"
 #include <filesystem>
 #include <functional>
 #include <optional>
@@ -41,6 +42,12 @@ inline Placement AtReference(const Blueprint& b,Placement at,Point ground){
     at.x=ground.x;at.z=ground.z;
     if(at.relative)at.targetHeight=double(ground.y)+b.referenceHeightOffset.value_or(0.0);
     return at;
+}
+// Rotate the detached placement, not the source blueprint or its reference/height mode.
+inline bool RotatePlacement(Placement& at,double delta){
+    const auto angle=precision_dimensions::NormalizeDegrees(at.rotationDegrees+delta);
+    if(!std::isfinite(angle))return false;
+    at.rotationDegrees=angle;return true;
 }
 // Creates new queued plans, with no inherited facility or execution state.
 // Validation and sampling must succeed for ALL Sites before state is modified.

@@ -2,7 +2,7 @@
 
 Earthworks Planning adds editable terrain Sites, named Projects, and dedicated Small, Medium, and Large facilities to *Workers & Resources: Soviet Republic*.
 
-The extended planning tools include slope values in degrees and percent, precise point slopes, grading and individual side slopes, undo and redo, exact dimensions and rotation, project and Site duplication, a Blueprint Library, and terrain section profiles. The overlay supports German, English and Russian; all three facilities also have native building texts in these languages.
+The extended planning tools include slope values in degrees and percent, precise point slopes, grading and individual side slopes, undo and redo, exact dimensions and rotation, project and Site duplication, a Blueprint Library, and terrain section profiles. The overlay defaults to English on first use and supports German and Russian as persistent alternatives; all three facilities also have native building texts in these languages.
 
 For installation, controls and feature explanations, start with the [player README (DE/EN/RU)](docs/PLAYER_INSTALLATION.md). Read the [compatibility notes](COMPATIBILITY.md), [known issues](KNOWN_ISSUES.md), and [change log](CHANGELOG.md) before using or updating the mod. See the [documentation index](docs/INDEX.md) for developer notes and stage records.
 
@@ -32,7 +32,7 @@ Build the player plugin with:
 ./scripts/Build.ps1
 ```
 
-Build the developer UI separately with `scripts/Build-DeveloperUI.ps1`. Build outputs and fetched dependencies are ignored by Git. Keep build paths short on Windows. The regular Release build passed all 32 CTest tests. The final Release candidate was tested in game. These results refer to the private release baseline; a build from the selected public Git tree is a separate verification step.
+Build the developer UI separately with `scripts/Build-DeveloperUI.ps1`. Build outputs and fetched dependencies are ignored by Git. Keep build paths short on Windows. Run CTest against the Windows Release build before distributing a new DLL. The planning and UI changes have been reviewed in game; the final reference-field layout adjustment has portable layout test coverage and no separate in-game verification. A successful build alone does not establish in-game compatibility.
 
 ## Release candidate package
 

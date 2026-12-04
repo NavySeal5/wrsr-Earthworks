@@ -145,7 +145,7 @@ bool Plan::TargetAt(float x,float z,float* out) const
 {
     if(!out)return false;
     if(pointCount<3){*out=target;return std::isfinite(target);}
-    if(customSlopes)return Contains(x,z)&&custom_slopes::TargetAt(*customSlopes,{x,z},out);
+    if(customSlopes)return Contains(x,z)&&custom_slopes::TargetAt(*customSlopes,{x,z},out,*this);
     const Point query{x,0,z};
     for(unsigned i=0;i<triangleCount;++i) {
         const auto& t=triangles[i];

@@ -183,26 +183,27 @@ void DrawSectionEditor(const Snapshot& s,ImVec2 display){
     if(!panelOpen||!sectionOpen||!s.ready||!s.siteEditorOpen||!plan.complete){if(u.active)CloseSection(s);return;}
     const uint64_t site=s.creatingSite?0:s.editingSiteId;
     if(!u.active||u.generation!=s.generation||u.project!=s.selectedNamedProjectId||u.site!=site){if(u.active)CloseSection(s);u.active=true;u.generation=s.generation;u.project=s.selectedNamedProjectId;u.site=site;u.revision=s.revision;u.mode=0;u.fraction=50;u.point=static_cast<int>(s.selectedSitePoint)+1;u.pointEdit=false;u.status.clear();ResetSectionEdit(u,plan);}
-    if(u.applyPending&&s.sectionApplyResponse==u.applyPending){u.applyPending=0;u.status=s.sectionMessage;if(s.sectionApplySuccess)ResetSectionEdit(u,plan);}
+    if(u.applyPending&&s.sectionApplyResponse==u.applyPending){u.applyPending=0;u.status=s.sectionApplySuccess?std::string{}:s.sectionMessage;if(s.sectionApplySuccess)ResetSectionEdit(u,plan);}
     if(u.revision!=s.revision){if(u.changed&&!u.applyPending)u.status="Site changed; profile now follows the updated planning.";u.revision=s.revision;ResetSectionEdit(u,plan);}
-    if(u.pickPending&&s.sectionPickResponse==u.pickPending){if(s.sectionPickedReference){if(u.pickEnd==0)u.first=s.sectionPickedReference;else u.last=s.sectionPickedReference;ResetSectionEdit(u,plan);}u.status=s.sectionMessage;u.pickPending=0;}
-    if(u.cache.Accept(s.sectionResponse,s.sectionSurvey)){u.status=s.sectionMessage;u.dirty=true;u.pointGripReady=false;}
-    auto pref=layoutPreferences.section;if(pref.x<0){const auto fit=ui_layout::Fit(layoutPreferences.editor,display.x,display.y,false);pref.x=static_cast<int>(fit.x+fit.w+16);}
-    const auto w=ui_layout::Fit(pref,display.x,display.y,false,sectionMinimized);
+    if(u.pickPending&&s.sectionPickResponse==u.pickPending){if(s.sectionPickedReference){if(u.pickEnd==0)u.first=s.sectionPickedReference;else u.last=s.sectionPickedReference;ResetSectionEdit(u,plan);}u.status=s.sectionPickedReference?std::string{}:s.sectionMessage;u.pickPending=0;}
+    if(u.cache.Accept(s.sectionResponse,s.sectionSurvey)){u.status=s.sectionSurvey?std::string{}:s.sectionMessage;u.dirty=true;u.pointGripReady=false;}
+    auto pref=layoutPreferences.section;if(pref.x<0){const auto fit=ui_layout::Fit(layoutPreferences.editor,display.x,display.y,false,false,ui_layout::SiteMinimumWidth);pref.x=static_cast<int>(fit.x+fit.w+16);}
+    const bool collapsed=ui_layout::Collapsed(sectionMinimized,placementWindowsMinimized);
+    const auto w=ui_layout::FitPlacement(pref,display.x,display.y,false,sectionMinimized,placementWindowsMinimized);
     ImGui::SetNextWindowPos({w.x,w.y},ImGuiCond_Always);ImGui::SetNextWindowSize({w.w,w.h},ImGuiCond_Always);
     ImGui::PushStyleColor(ImGuiCol_WindowBg,{0,0,0,0});ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize,0.0f);
     ImGui::Begin("##EarthworksTerrainSection",nullptr,ImGuiWindowFlags_NoTitleBar|ImGuiWindowFlags_NoResize|ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoSavedSettings|ImGuiWindowFlags_NoScrollbar|ImGuiWindowFlags_NoScrollWithMouse);
-    ImGui::PopStyleVar();ImGui::PopStyleColor();const auto pos=ImGui::GetWindowPos(),size=ImGui::GetWindowSize();DrawSiteEditorPaper(pos,size,sectionMinimized);
+    ImGui::PopStyleVar();ImGui::PopStyleColor();const auto pos=ImGui::GetWindowPos(),size=ImGui::GetWindowSize();DrawSiteEditorPaper(pos,size,collapsed);
     const float titleWidth=ImGui::CalcTextSize(localization::Tr("Terrain Cross Section Editor")).x;
     LayoutGrip("##MoveSection",layoutPreferences.section,w,display,false,false,sectionMove,titleWidth+14.0f,false);
     const float rightGrip=titleWidth+22.0f+InfoIconDiameter();
-    if(size.x-80.0f>rightGrip)LayoutGrip("##MoveSectionRight",layoutPreferences.section,w,display,false,false,sectionMove,size.x-80.0f-rightGrip,false,rightGrip);if(!sectionMinimized)LayoutGrip("##ResizeSection",layoutPreferences.section,w,display,false,true,sectionResize,0.0f,false);
+    if(size.x-80.0f>rightGrip)LayoutGrip("##MoveSectionRight",layoutPreferences.section,w,display,false,false,sectionMove,size.x-80.0f-rightGrip,false,rightGrip);if(!collapsed)LayoutGrip("##ResizeSection",layoutPreferences.section,w,display,false,true,sectionResize,0.0f,false);
     ImGui::GetWindowDrawList()->AddText({pos.x+10,pos.y+27-ImGui::GetTextLineHeight()*.5f},IM_COL32_WHITE,localization::Tr("Terrain Cross Section Editor"));
     ImGui::PushStyleColor(ImGuiCol_Text,{1,1,1,1});ImGui::PushStyleColor(ImGuiCol_Button,{0.66f,0.29f,0.25f,1});ImGui::PushStyleColor(ImGuiCol_ButtonHovered,{0.76f,0.36f,0.32f,1});ImGui::PushStyleColor(ImGuiCol_ButtonActive,{0.57f,0.22f,0.19f,1});
     ImGui::SetCursorScreenPos({pos.x+titleWidth+20,pos.y+27.0f-InfoIconDiameter()*0.5f});GameIconButton("##SectionMainHelp",nullptr,"i##SectionMainHelp",localization::Tr("Terrain Cross Section Editor\nCompare real terrain with the planned Site.\n\nTypical uses:\nInspect embankments, cuttings, ramps and local height differences.\n\nHow to use:\nSelect a section line to inspect the terrain. Drag the planning controls to adjust the planned profile.\n\nApply Changes:\nUpdates the same Site used by the other planning editors. Existing terrain remains unchanged. Undo restores the previous planning.\n\nThis editor is optional. Normal earthworks do not require a terrain section."),{24,24},true,560.0f);
-    ImGui::SetCursorScreenPos({pos.x+size.x-72,pos.y+11});if(ImGui::Button("-##SectionMinimize",{26,26}))sectionMinimized=!sectionMinimized;
+    ImGui::SetCursorScreenPos({pos.x+size.x-72,pos.y+11});ImGui::BeginDisabled(placementWindowsMinimized);if(ImGui::Button("-##SectionMinimize",{26,26}))sectionMinimized=!sectionMinimized;ImGui::EndDisabled();
     ImGui::SetCursorScreenPos({pos.x+size.x-38,pos.y+11});if(ImGui::Button("X##SectionClose",{26,26}))sectionOpen=false;ImGui::PopStyleColor(4);
-    if(sectionOpen&&!sectionMinimized){
+    if(sectionOpen&&!collapsed&&!sectionMinimized){
         ImGui::SetCursorScreenPos({pos.x+12,pos.y+56});ImGui::PushStyleColor(ImGuiCol_ChildBg,{0,0,0,0});ImGui::BeginChild("##SectionBody",{0,-18},ImGuiChildFlags_None,ImGuiWindowFlags_None);ImGui::PopStyleColor();
         ImGui::PushStyleColor(ImGuiCol_Text,{0.20f,0.145f,0.105f,1});ImGui::PushStyleColor(ImGuiCol_Button,{0.77f,0.64f,0.47f,1});ImGui::PushStyleColor(ImGuiCol_ButtonHovered,{0.86f,0.73f,0.55f,1});ImGui::PushStyleColor(ImGuiCol_ButtonActive,{0.70f,0.56f,0.39f,1});
         ImGui::SetWindowFontScale(1.35f);ImGui::TextUnformatted(s.creatingSite?s.siteDraftName:s.selectedSiteName);ImGui::SetWindowFontScale(1.0f);
@@ -259,7 +260,7 @@ void DrawSectionEditor(const Snapshot& s,ImVec2 display){
         if(u.cache.Data()&&u.line&&!u.pickPending){
             // Never evaluate new horizontal geometry against old survey samples.
             if(fresh||u.cache.SameFootprint(*key))UpdateSectionProfile(u,plan,other?sectionOtherPreview:plan,s.terrainCellSize,other);
-            ImGui::TextUnformatted(fresh?localization::Tr("Current measured section"):(u.cache.Pending()||movingLine?localization::Tr("Updating section - showing last measured profile."):localization::Tr("Last measured profile - use Refresh Terrain to update.")));
+            if(!fresh)ImGui::TextUnformatted(u.cache.Pending()||movingLine?localization::Tr("Updating section - showing last measured profile."):localization::Tr("Last measured profile - use Refresh Terrain to update."));
             if(u.displayedSurvey){ImGui::Text(localization::Tr("Section length: %.2f m | Sample spacing: %.2f m"),ts::Length(u.displayedSurvey->line),u.displayedSurvey->spacing);
             SectionHelp("##SectionProfileHelp",localization::Tr("Brown: current measured terrain. Blue: planned target including existing edge transitions and custom side slopes. Green shading: fill. Red: cut.\nThe green control line is shown in edit mode; it is not the final surface.\nSamples are limited by the actual terrain raster; gaps mean unavailable measurements or areas outside the Site.\nThe diagram is a profile preview, not a guarantee of sub-grid final terrain."));
             DrawSectionProfile(u,s,canEdit,std::max(240.0f,size.y-630.0f));

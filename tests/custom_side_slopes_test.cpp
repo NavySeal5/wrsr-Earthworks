@@ -103,6 +103,87 @@ int main(){
     auto flat=cs::Calculate(Rectangle(300,250,34,34),0,1,0,0,Unit::Percent,g);
     check(flat.status==cs::Status::Ok&&Near(flat.plan.customSlopes->crownArea,75000));
     check(flat.plan.TargetAt(150,100,&h)&&Near(h,34));
+    // Mixed cut and fill along one edge: slope direction switches at the
+    // exact foot/crown crossing, with no change to the requested magnitude.
+    auto hill=Rectangle();
+    for(int z=0;z<GridSide;++z)for(int x=0;x<GridSide;++x)
+        hill.ground[static_cast<size_t>(z*GridSide+x)]=34.0f+12.0f*static_cast<float>(x)/GridCells;
+    g={};g[0]=.1;
+    auto mixed=cs::Calculate(hill,0,1,0,0,Unit::Percent,g);
+    check(mixed.status==cs::Status::Ok&&mixed.plan.customSlopes->mixedDirections);
+    check(Near(mixed.plan.customSlopes->crownArea,66000,.1));
+    check(mixed.plan.TargetAt(0,0,&h)&&Near(h,34));
+    check(mixed.plan.TargetAt(300,0,&h)&&Near(h,46));
+    check(mixed.plan.TargetAt(0,20,&h)&&Near(h,36));
+    check(mixed.plan.TargetAt(300,20,&h)&&Near(h,44));
+    check(mixed.plan.TargetAt(150,0,&h)&&Near(h,40));
+    check(mixed.plan.TargetAt(150,60,&h)&&Near(h,40));
+    check(mixed.plan.TargetAt(0,80,&h)&&Near(h,40));
+    check(mixed.plan.TargetAt(300,80,&h)&&Near(h,40));
+    check(mixed.plan.TargetAt(149.99f,1,&h)&&mixed.plan.TargetAt(150.01f,1,&h2)&&Near(h,h2,.001));
+    check(Near(MaximumSurfaceGrade(mixed.plan),std::hypot(.1,.04)));
+    auto mixedVolume=Estimate(mixed.plan,0);check(mixedVolume.cut>0&&mixedVolume.fill>0);
+    check(!mixed.plan.TargetAt(-1,20,&h));
+    // Opposite edges requiring opposite signs, with sufficient room.
+    g={};g[1]=g[3]=.2;auto opposite=cs::Calculate(hill,0,1,0,0,Unit::Percent,g);
+    check(opposite.status==cs::Status::Ok&&opposite.plan.customSlopes->mixedDirections);
+    check(Near(opposite.plan.customSlopes->crownArea,60000,.1));
+    check(opposite.plan.TargetAt(10,125,&h)&&Near(h,36));
+    check(opposite.plan.TargetAt(290,125,&h)&&Near(h,44));
+    check(opposite.plan.TargetAt(150,125,&h)&&Near(h,40));
+    check(opposite.plan.customSlopes->mixedBoundaryRate==0&&Near(MaximumSurfaceGrade(opposite.plan),.2));
+    g={};g[0]=.1;auto mixedTilt=cs::Calculate(hill,0,1,0,2,Unit::Percent,g);
+    check(mixedTilt.status==cs::Status::Ok&&mixedTilt.plan.TargetAt(0,20,&h)&&Near(h,36));
+    check(mixedTilt.plan.TargetAt(300,20,&h)&&Near(h,44));
+    check(mixedTilt.plan.TargetAt(150,20,&h)&&Near(h,40.4));
+    // Deliberately conflicting adjoining ramps: the gentler cut from
+    // edge 1 would otherwise change edge 0's sampled boundary.
+    g={};g[0]=.2;g[1]=.03;
+    auto conflict=cs::Calculate(hill,0,1,0,0,Unit::Percent,g);
+    check(conflict.status==cs::Status::Ok&&conflict.plan.customSlopes->mixedBoundaryRate>0);
+    check(cs::MixedOpposingOverlap(*conflict.plan.customSlopes));
+    check(conflict.plan.TargetAt(150,0,&h)&&Near(h,40));
+    check(conflict.plan.TargetAt(200,0,&h)&&Near(h,42));
+    check(conflict.plan.TargetAt(300,125,&h)&&Near(h,46));
+    check(conflict.plan.TargetAt(150,.01f,&h)&&Near(h,40,.01));
+    check(conflict.plan.TargetAt(0,150,&h)&&Near(h,40));
+    // Adjacent mixed edges can overlap. Their selected boundary heights
+    // remain the destination ground; the transition is continuous.
+    g={};g[0]=g[1]=g[2]=g[3]=.2;
+    auto all=cs::Calculate(hill,0,1,0,0,Unit::Percent,g);
+    check(all.status==cs::Status::Ok&&all.plan.customSlopes->mixedDirections);
+    check(all.plan.customSlopes->crownArea>0&&all.plan.customSlopes->crownArea<75000);
+    for(int x=0;x<=300;x+=10)for(float z:{0.f,250.f}){
+        check(all.plan.TargetAt(static_cast<float>(x),z,&h)&&all.plan.GroundAt(static_cast<float>(x),z,&h2)&&Near(h,h2));}
+    for(int z=0;z<=250;z+=10)for(float x:{0.f,300.f}){
+        check(all.plan.TargetAt(x,static_cast<float>(z),&h)&&all.plan.GroundAt(x,static_cast<float>(z),&h2)&&Near(h,h2));}
+    const double bound=MaximumSurfaceGrade(all.plan);
+    for(int z=1;z<250;z+=5)for(int x=1;x<300;x+=5){
+        const float fx=static_cast<float>(x),fz=static_cast<float>(z);
+        check(all.plan.TargetAt(fx,fz,&h)&&all.plan.TargetAt(fx+.1f,fz,&h2)&&std::abs(h2-h)<=bound*.1+.001);
+        check(all.plan.TargetAt(fx,fz+.1f,&h2)&&std::abs(h2-h)<=bound*.1+.001);
+    }
+    check(all.plan.TargetAt(150,125,&h)&&Near(h,40));
+    // Rotated footprint on a planar hillside: the original 25x25 ground
+    // grid interpolates the linear trace exactly, to float precision.
+    auto rotatedHill=rotated;
+    for(int z=0;z<GridSide;++z)for(int x=0;x<GridSide;++x)
+        rotatedHill.ground[static_cast<size_t>(z*GridSide+x)]=40.f+.02f*(rotatedHill.MinX()+rotatedHill.Width()*static_cast<float>(x)/GridCells-1190.f);
+    g={};g[0]=g[1]=g[2]=g[3]=.5;
+    auto rotatedMixed=cs::Calculate(rotatedHill,0,1,0,0,Unit::Percent,g);
+    check(rotatedMixed.status==cs::Status::Ok&&rotatedMixed.plan.customSlopes->mixedDirections);
+    for(unsigned edge=0;edge<4;++edge){const auto& a=rotatedHill.points[edge];const auto& b=rotatedHill.points[(edge+1)%4];
+        for(int k=0;k<=10;++k){const float t=static_cast<float>(k)/10.f;
+            const float x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;
+            // Some interpolated float coordinates land just outside the
+            // exact rotated footprint: sample the internal field directly.
+            check(cs::TargetAt(*rotatedMixed.plan.customSlopes,{x,z},&h,rotatedMixed.plan)&&rotatedMixed.plan.GroundAt(x,z,&h2)&&Near(h,h2,.001));
+        }
+    }
+    // Existing genuine constraints remain: the desired crown cannot fit.
+    g={};g[0]=.001;check(cs::Calculate(hill,0,1,0,0,Unit::Percent,g).status==cs::Status::Ok); // a narrow real crown survives near the crossing
+    g={};g[1]=g[3]=.001;check(cs::Calculate(hill,0,1,0,0,Unit::Percent,g).status==cs::Status::NoCrown);
+    g={};g[0]=.01;check(cs::Calculate(hill,0,1,0,2,Unit::Percent,g).status==cs::Status::Unreachable);
     // No-op and failure must not change the original source or enabled profile.
     g[0]=std::numeric_limits<double>::quiet_NaN();check(cs::Calculate(p,0,1,0,0,Unit::Percent,g).status==cs::Status::Invalid);
     check(p.customSlopes==nullptr&&p.points[0].y==40);
