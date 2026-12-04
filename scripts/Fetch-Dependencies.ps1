@@ -2,6 +2,8 @@
 param()
 
 $ErrorActionPreference = 'Stop'
+$env:GIT_TERMINAL_PROMPT = '0'
+$env:GCM_INTERACTIVE = 'Never'
 Set-StrictMode -Version Latest
 $root = Split-Path $PSScriptRoot -Parent
 $lock = Get-Content -LiteralPath (Join-Path $root 'dependencies.lock.json') -Raw | ConvertFrom-Json
@@ -39,7 +41,14 @@ foreach ($header in $lock.tesmioloader.sdk_headers.PSObject.Properties) {
     Assert-Hash (Join-Path $sdk ('src\' + $header.Name)) $header.Value
 }
 $rmlSource = Ensure-Checkout 'RepublicModLoader' $lock.rml
-$null = Ensure-Checkout 'RepublicMP' $lock.republicmp
+# RepublicMP remains a historical source reference only; its vendored ImGui is unavailable.
+$imgui = Ensure-Checkout 'ImGui' $lock.imgui
+$imguiHeader = Get-Content -LiteralPath (Join-Path $imgui 'imgui.h') -Raw
+if ($imguiHeader -notmatch '(?m)^\s*#define\s+IMGUI_VERSION\s+"1\.92\.8"\s*\r?$') { throw 'Unexpected Dear ImGui version.' }
+foreach ($file in @('imgui.cpp','imgui_draw.cpp','imgui_tables.cpp','imgui_widgets.cpp','backends/imgui_impl_win32.cpp','backends/imgui_impl_dx11.cpp','LICENSE.txt')) {
+    if (-not (Test-Path -LiteralPath (Join-Path $imgui $file))) { throw "Missing ImGui dependency: $file" }
+}
+Write-Host "Dear ImGui upstream $($lock.imgui.version), commit $($lock.imgui.commit) verified."
 foreach ($file in $lock.rml.runtime_files.PSObject.Properties) {
     $source = Join-Path (Join-Path $rmlSource 'ModFiles') $file.Name
     $destination = Join-Path $runtime $file.Name

@@ -9,8 +9,19 @@
 #include "vehicle_filter.h"
 #include "native_terrain_edit_hook.h"
 #include "../core/terrain_grid.h"
+#include "../core/optional_boundary_session.h"
+#include "../core/optional_debug.h"
+#include "../core/slim_work_check.h"
+#include "../core/slim_site_state.h"
+#include "../core/productive_scheduler_frame.h"
+#include "../core/precision_slope.h"
+#include "../core/precision_dimensions.h"
+#include "../core/uniform_ramp.h"
+#include "../core/custom_ramp.h"
+#include "../core/site_edit_history.h"
 #include "../core/productivity.h"
 #include "../core/user_settings.h"
+#include "../core/localization.h"
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -36,6 +47,7 @@ std::mutex dataMutex;
 Snapshot published, current;
 std::deque<Command> commands;
 History history;
+site_edit_history::History siteEditHistory;
 DurableState durableState;
 struct PendingTerrainState {
     DurableState state;
@@ -44,6 +56,9 @@ struct PendingTerrainState {
 std::optional<PendingTerrainState> pendingTerrainState;
 uint64_t selectedProjectId=0;
 uint64_t editingSiteId=0;
+uint64_t blueprintPickRequest=0;
+Command blueprintDirectCommand{};
+Command sectionPickCommand{};
 unsigned selectedSitePointIndex=0;
 uint32_t selectedSitePointsMask=1;
 bool siteEditorOpen=false,creatingSite=false;
@@ -111,8 +126,12 @@ HeightFn heightQuery = nullptr;
 RaiseFn raiseLower = nullptr;
 TextureFn openHeightmap = nullptr, closeHeightmap = nullptr;
 double lastSimulationHour = -1;
+std::vector<uint64_t> activatedThisFrame;
 bool projectSchedulerDirty = true;
-ULONGLONG lastCompletionCheck = 0;
+std::unordered_map<uint64_t,ULONGLONG> lastCompletionChecks;
+// Interim BUILD HOLD: only actual Open/Close exceptions indicate unknown shared state.
+// No automatic unlock or restart prescription until a safe native contract is established.
+bool sharedWriterUncertain = false;
 double SimulationHourClock(const Snapshot& snapshot)
 {
     return (static_cast<double>(snapshot.year)*366.0+snapshot.day)*SimulationHoursPerInGameDay+snapshot.time;
@@ -257,6 +276,68 @@ bool ApplyProjectVertex(void* terrain,const TerrainGrid& grid,int x,int z,float 
         raiseLower(terrain,pos,0.20f,0.45f,delta/grid.heightScale,-1.0f,false);return true;
     } __except(EXCEPTION_EXECUTE_HANDLER) { return false; }
 }
+// Production writer identity and optional observation layout are distinct.
+// Retain the C2b native signature check independently of the collision-grid
+// survey assumptions. This is a partial identity check, not an engine hash.
+bool NativeWriterIdentityValid()
+{
+    __try {
+        const auto engine=reinterpret_cast<uintptr_t>(host->engineModule);
+        constexpr unsigned char prefix[]={0x4c,0x8b,0xdc,0x55,0x48,0x81,0xec,0x00,0x01,0x00,0x00};
+        const auto address=reinterpret_cast<uintptr_t>(raiseLower);
+        return engine&&address==engine+0xf9980 && std::memcmp(reinterpret_cast<const void*>(address),prefix,sizeof(prefix))==0
+            && reinterpret_cast<uintptr_t>(heightQuery)==engine+0xf6a00 && openHeightmap && closeHeightmap;
+    } __except(EXCEPTION_EXECUTE_HANDLER) {return false;}
+}
+bool CheckObservationLayout(void* terrain,const TerrainGrid& g)
+{
+    __try {
+        const auto* base=static_cast<const unsigned char*>(terrain);
+        const int divisor=*reinterpret_cast<const int*>(base+0x84c);
+        const int width=*reinterpret_cast<const int*>(base+0x850);
+        const int depth=*reinterpret_cast<const int*>(base+0x854);
+        host->log("earthworks C2C observation layout primary=%dx%d collision=%dx%d divisor=%d origin=(%.9f,%.9f) step=(%.9f,%.9f)",g.width,g.depth,width,depth,divisor,g.originX,g.originZ,g.stepX,g.stepZ);
+        return divisor==1&&width==g.width&&depth==g.depth;
+    } __except(EXCEPTION_EXECUTE_HANDLER) {return false;}
+}
+optional_boundary::Observer boundaryObserver;
+void LogBoundaryEvent(optional_boundary::Event event)
+{
+    using optional_boundary::State;
+    const char* state="UNAVAILABLE";
+    switch(event.state) {
+    case State::Disabled:state="DISABLED";break;
+    case State::Unavailable:state="UNAVAILABLE";break;
+    case State::Invalid:state="INVALID";break;
+    case State::Baseline:state="BASELINE";break;
+    case State::Phase:state="PHASE";break;
+    case State::Complete:state="MEASUREMENTS_COMPLETE";break;
+    }
+    host->log("earthworks C2C boundary status=%s site=%llu reason=%s",state,static_cast<unsigned long long>(event.site),event.reason);
+}
+void InvalidateBoundary(const char* reason) noexcept {boundaryObserver.Invalidate(reason,LogBoundaryEvent);}
+bool ReadBoundaryHeight(Point p,double& h) {
+    float value=0;if(!ReadHeight(p.x,p.z,&value))return false;h=value;return true;
+}
+void BeginBoundaryAudit(uint64_t site,const Plan& plan,const TerrainGrid& grid,bool otherActive) noexcept {
+    boundaryObserver.Begin(BoundaryDebugEnabled(),site,otherActive,plan,grid,
+        [&]{return CheckObservationLayout(TerrainObject(),grid);},ReadBoundaryHeight,LogBoundaryEvent,
+        [&](uint64_t id,const full_site_audit::Survey& base){
+            host->log("earthworks C2C boundary baseline site=%llu nodes=%zu origin=(%.9f,%.9f) step=(%.9f,%.9f) heightScale=%.9f",static_cast<unsigned long long>(id),base.layout.nodes.size(),grid.originX,grid.originZ,grid.stepX,grid.stepZ,grid.heightScale);
+            for(unsigned i=0;i<plan.pointCount;++i)host->log("earthworks C2C polygon site=%llu p=%u x=%.9f z=%.9f h=%.9f",static_cast<unsigned long long>(id),i,plan.points[i].x,plan.points[i].z,plan.points[i].y);
+        });
+}
+void ObserveBoundary(uint64_t site,bool completed) noexcept {
+    boundaryObserver.Observe(site,completed,GetTickCount64(),
+        [](TerrainGrid& live){return ReadTerrainGrid(TerrainObject(),&live)&&CheckObservationLayout(TerrainObject(),live);},
+        ReadBoundaryHeight,LogBoundaryEvent,
+        [](uint64_t id,unsigned phase,uint64_t delay,const full_site_audit::Survey& base,const boundary_audit::Layout& end,const full_site_audit::Result& report){
+            host->log("earthworks C2C boundary site=%llu phase=%u delayMs=%llu valid=%d nodes=%zu protected=%zu changed=%zu outside=%zu insideSupport=%zu safe=%zu maxProtectedDelta=%.9f targetCount=%zu beyondTolerance=%zu maxTargetError=%.9f maxLatticeResidual=%.9f",static_cast<unsigned long long>(id),phase,static_cast<unsigned long long>(delay),report.valid?1:0,end.nodes.size(),report.protectedCount,report.changed,report.changedOutside,report.changedProtectedInside,report.changedSafe,report.maxProtectedDelta,report.targetCount,report.beyondTolerance,report.maxTargetError,report.maxLatticeResidual);
+            for(size_t i=0;i<end.nodes.size();++i){const auto& a=base.layout.nodes[i];const auto& b=end.nodes[i];const auto& t=base.targets[i];
+                host->log("earthworks C2C boundary sample site=%llu phase=%u x=%d z=%d outside=%d protected=%d targetValid=%d target=%.9f before=%.9f after=%.9f",static_cast<unsigned long long>(id),phase,a.x,a.z,a.outside?1:0,t.protectedNode?1:0,t.present?1:0,t.height,a.h,b.h);
+            }
+        });
+}
 enum class ProjectAreaError { None, TerrainMissing, GridInvalid, OutsideHeightmap, TooSmall, TooLarge };
 ProjectAreaError CheckProjectArea(const Plan& plan,TerrainGrid* gridOut,GridRect* rectOut)
 {
@@ -333,9 +414,7 @@ void SiteActionError(uint64_t siteId,const char* text)
 }
 void SetDefaultDraftSiteName()
 {
-    char name[MaxSavedNameBytes+1]{};
-    sprintf_s(name,"Site-%u",durableState.nextSiteNumber);
-    durableState.draftName=name;
+    durableState.draftName=localization::NumberedSiteName(durableState.nextSiteNumber,localization::CurrentLanguage());
 }
 bool ProjectReservesFootprint(ProjectStatus status)
 {
@@ -358,7 +437,7 @@ void ResetProjectWorkBacklog(uint64_t projectId)
         discarded+=std::max(0.0,static_cast<double>(site.workRemainderM3));
         site.workRemainderM3=0;
     }
-    if(discarded>0)host->log("earthworks  project=%llu discarded stale terrain-work backlog=%.3f m3 after facility roster change",
+    if(discarded>0)EW_DEBUG_LOG("earthworks  project=%llu discarded stale terrain-work backlog=%.3f m3 after facility roster change",
         static_cast<unsigned long long>(projectId),discarded);
 }
 SavedEarthwork* FindProject(uint64_t id)
@@ -464,7 +543,7 @@ void ReconcileSavedFacilities()
                     usedIds.push_back(buildings[match].id);
                     if(oldId!=project.facilityIds[i]) {
                         changed=true;
-                        host->log("earthworks  restored facility link project=%llu oldId=%u newId=%u asset=%s position=(%.2f,%.2f)",
+                        EW_DEBUG_LOG("earthworks  restored facility link project=%llu oldId=%u newId=%u asset=%s position=(%.2f,%.2f)",
                             static_cast<unsigned long long>(project.id),oldId,project.facilityIds[i],buildings[match].assetName,
                             buildings[match].position.x,buildings[match].position.z);
                     }
@@ -487,7 +566,7 @@ void ReconcileSavedFacilities()
         auto [project,index]=unresolvedLegacy.front();const auto& building=buildings[unclaimed.front()];
         project->facilityIds[index]=building.id;SaveFacilityAnchor(project->facilityAnchors[index],building);
         usedIds.push_back(building.id);changed=true;unresolvedLegacy.clear();
-        host->log("earthworks  recovered legacy facility link project=%llu newId=%u asset=%s position=(%.2f,%.2f)",
+        EW_DEBUG_LOG("earthworks  recovered legacy facility link project=%llu newId=%u asset=%s position=(%.2f,%.2f)",
             static_cast<unsigned long long>(project->id),building.id,building.assetName,building.position.x,building.position.z);
     }
     if(changed)RefreshProjectStatus();
@@ -502,7 +581,7 @@ void ReconcileSavedFacilities()
             host->log("earthworks  post-load warning: %zu facility assignment(s) could not be resolved; user cleanup is available",unresolvedCount);
     }
     if(unresolvedCount!=lastUnresolvedFacilityIdentityCount) {
-        if(unresolvedCount)host->log("earthworks  facility links unresolved=%zu unclaimedBuildings=%zu; no ambiguous link was changed",unresolvedCount,unclaimed.size());
+        if(unresolvedCount)EW_DEBUG_LOG("earthworks  facility links unresolved=%zu unclaimedBuildings=%zu; no ambiguous link was changed",unresolvedCount,unclaimed.size());
         lastUnresolvedFacilityIdentityCount=unresolvedCount;
     }
 }
@@ -532,7 +611,7 @@ void Changed()
     current.volumes = Estimate(current.plan,current.terrainCellSize);
     ++current.revision;
     RefreshProjectStatus();
-    host->log("earthworks  draft-only revision=%llu world=%llu complete=%d target=%.3f area=%.2f cut=%.2f fill=%.2f",
+    EW_DEBUG_LOG("earthworks  draft-only revision=%llu world=%llu complete=%d target=%.3f area=%.2f cut=%.2f fill=%.2f",
         current.revision, current.generation, current.plan.complete ? 1 : 0, current.plan.target,
         static_cast<double>(current.plan.Width())*current.plan.Depth(), current.volumes.cut, current.volumes.fill);
 }
@@ -552,24 +631,28 @@ void DiscardSiteDraft()
 void ResetWorld()
 {
     const auto generation = current.generation+1;
-    current = Snapshot{}; current.generation = generation;
+    current = Snapshot{}; current.generation = generation;blueprintPickRequest=0;blueprintDirectCommand={};sectionPickCommand={};
     siteActionErrors.clear();
+    lastCompletionChecks.clear();activatedThisFrame.clear();
+    InvalidateBoundary("world reset or reload");
     pendingTerrainState.reset();
     SelectSingleSitePoint(0);
     durableState = DurableState{}; selectedProjectId=0;editingSiteId=0;siteEditorOpen=false;creatingSite=false;shapeMode=SiteShapeMode::FreeDraw;siteDraftLockToGrid=false; loadMessagePending = false;facilityAssignmentWarningPending=false;facilityIdentityCheckAfterLoad=false;unresolvedFacilityAssignments.clear();lastSimulationHour=-1;projectSchedulerDirty=true;
     lastEditorVolumeEstimate=0;editorVolumeSiteId=0;cachedEditorVolumes={};cachedEditorVolumesValid=false;
     lastWorldFacilityScan=0;lastFacilityIdentityReconcile=0;worldReadyAt=0;lastUnresolvedFacilityIdentityCount=static_cast<size_t>(-1);
-    durableState.projects.push_back({1,"Project 1",{}});
+    durableState.projects.push_back({1,localization::FreeProjectName({},localization::CurrentLanguage()),{}});
+    SetDefaultDraftSiteName();
     durableState.selectedProjectId=1;
-    history.Reset(); panelOpen = false; mouseCapture = false; keyboardCapture = false; mapPickCapture = false; escapeCapture = false;
+    history.Reset(); siteEditHistory.Sync(std::nullopt); panelOpen = false; mouseCapture = false; keyboardCapture = false; mapPickCapture = false; escapeCapture = false;
     ResetWorkforce();
     RefreshProjectStatus();
     std::lock_guard<std::mutex> lock(dataMutex);
     commands.clear(); published = current;
-    host->log("earthworks  world boundary; discarded session preview, generation=%llu", generation);
+    EW_DEBUG_LOG("earthworks  world boundary; discarded session preview, generation=%llu", generation);
 }
 void RefreshProjectStatus()
 {
+    current.sharedWriterUncertain=sharedWriterUncertain;
     TerrainGrid terrainGrid{};
     UpdateTerrainGridSnapshot();
     current.lockToGrid=siteDraftLockToGrid;
@@ -640,6 +723,7 @@ void RefreshProjectStatus()
                 auto& target=current.facilityCandidates[i];target=ProjectFacilityBrief{};
                 target.id=buildings[i].id;strncpy_s(target.assetName,buildings[i].assetName,_TRUNCATE);
                 strncpy_s(target.displayName,buildings[i].displayName,_TRUNCATE);
+                target.generatedDisplayName=buildings[i].generatedDisplayName;
                 target.position=buildings[i].position;target.positionValid=true;
             }
         }
@@ -660,7 +744,7 @@ void RefreshProjectStatus()
         target.allocatedWorkers=source.status==ProjectStatus::Running?source.allocatedWorkers:0;
         target.allocatedMachines=source.status==ProjectStatus::Running?source.allocatedMachines:0;
         target.allocatedRateUnits=source.status==ProjectStatus::Running?source.allocatedRateUnits:0;
-        target.progress=source.progress;target.needsReview=source.needsReview;target.visible=source.visible;
+        target.progress=source.status==ProjectStatus::Completed?1.0f:std::min(slim::IncompleteProgress(source.progress),0.999f);target.needsReview=source.needsReview;target.visible=source.visible;
         target.outline.points=source.plan.points;target.outline.pointCount=source.plan.pointCount;
         target.a=source.plan.a;target.b=source.plan.b;target.target=source.plan.target;
     }
@@ -729,7 +813,7 @@ void RefreshProjectStatus()
 bool SamplePlan(Plan* plan)
 {
     for (int z=0; z<GridSide; ++z) for (int x=0; x<GridSide; ++x) {
-        const auto p = plan->Vertex(x,z,true);
+        const auto p = plan->Vertex(x,z,false);
         if (!ReadHeight(p.x,p.z,&plan->ground[static_cast<size_t>(z*GridSide+x)])) return false;
     }
     return true;
@@ -742,25 +826,20 @@ bool FinishCurrentSiteShape()
     if(!SamplePlan(&current.plan)){SiteActionError(0,"Could not sample the Site area. Adjust the shape or keep it inside the terrain.");return false;}
     current.plan.complete=true;current.mode=PickMode::None;history.Commit(current.plan);ClearSiteActionError(0);Changed();Message("Site shape ready. Set the heights of its points, then save the Site.");return true;
 }
-bool MeasureTerrainWork(const Plan& plan,const TerrainGrid& grid,const GridRect& rect,double* total)
+bool MeasureTerrainWork(const Plan& plan,const TerrainGrid& grid,const GridRect& rect,double* total,bool* satisfied=nullptr)
 {
-    if(!total)return false;
-    double volume=0;
-    const double cellArea=static_cast<double>(grid.stepX)*grid.stepZ;
-    if(!std::isfinite(cellArea)||cellArea<=0)return false;
-    for(int z=rect.z0;z<=rect.z1;++z)for(int x=rect.x0;x<=rect.x1;++x) {
-        const auto point=grid.At(x,z);float target=0,currentHeight=0;
-        if(!plan.Contains(point.x,point.z)||!plan.BlendedTargetAt(point.x,point.z,std::min(grid.stepX,grid.stepZ),&target))continue;
-        if(!ReadHeight(point.x,point.z,&currentHeight))return false;
-        volume+=std::abs(static_cast<double>(target)-currentHeight)*cellArea;
-        if(!std::isfinite(volume)||volume>1.0e12)return false;
-    }
-    *total=volume;
+    slim::Measurement result{};
+    if(!total||!slim::Measure(plan,grid,rect,static_cast<double>(grid.heightScale)/60000.0*1.1,ReadHeight,&result))return false;
+    *total=result.volume;
+    if(satisfied)*satisfied=result.satisfied;
     return true;
 }
 void RestoreDurableState(DurableState&& loaded)
 {
     durableState=std::move(loaded);
+    lastCompletionChecks.clear();activatedThisFrame.clear();
+    slim::PreserveReview(durableState);
+    if(sharedWriterUncertain)for(auto& site:durableState.earthworks)if(site.status==ProjectStatus::Running||site.status==ProjectStatus::Waiting)slim::PauseSite(site,false);
     facilityIdentityCheckAfterLoad=true;
     lastFacilityIdentityReconcile=0;
     lastUnresolvedFacilityIdentityCount=static_cast<size_t>(-1);
@@ -770,11 +849,96 @@ void RestoreDurableState(DurableState&& loaded)
     ++current.revision;
 }
 
+// Limit the new history to a single open, finished outline in the current
+// world. Saved Sites must not have started work. Never restore execution state.
+struct EditableHistorySite {
+    std::optional<site_edit_history::Context> context;
+    Plan* plan=nullptr;
+    SavedEarthwork* saved=nullptr;
+};
+EditableHistorySite HistorySite()
+{
+    if(!current.ready||pendingTerrainState||!siteEditorOpen)return {};
+    if(creatingSite&&current.plan.complete)
+        return {site_edit_history::Context{current.generation,durableState.selectedProjectId,0},&current.plan,nullptr};
+    if(creatingSite)return {};
+    auto* site=FindProject(editingSiteId);
+    if(!site||site->projectId!=durableState.selectedProjectId||!site->plan.complete
+        ||site->status!=ProjectStatus::Queued||site->progress!=0.0f
+        ||site->executionCursor!=0||site->totalWorkM3!=0.0f||site->workRemainderM3!=0.0f)return {};
+    return {site_edit_history::Context{current.generation,site->projectId,site->id},&site->plan,site};
+}
+void ApplySiteHistory(const Command& command)
+{
+    auto editable=HistorySite();
+    siteEditHistory.Sync(editable.context);
+    if(!editable.context||!editable.plan||command.projectId!=editable.context->site
+        ||command.expectedNamedProjectId!=editable.context->project||command.expectedRevision!=current.revision
+        ||current.mode!=PickMode::None) {Message("Site changed or is not eligible for planning history.");return;}
+    const bool redo=command.action==Action::RedoSiteGeometry;
+    const auto* entry=siteEditHistory.Peek(redo);
+    if(!entry)return;
+    const auto geometry=*entry;
+    Plan candidate=*editable.plan;
+    if(!site_edit_history::RestoreGeometry(geometry,&candidate)) {
+        SiteActionError(command.projectId,"History geometry is no longer valid. Previous plan kept.");return;
+    }
+    for(const auto& other:durableState.earthworks)if(other.id!=command.projectId
+        &&other.projectId!=editable.context->project&&ProjectReservesFootprint(other.status)
+        &&FootprintsOverlap(candidate,other.plan)) {
+        SiteActionError(command.projectId,"History geometry overlaps an unfinished Site in another Project. Previous plan kept.");return;
+    }
+    if(!candidate.customSlopes&&!SamplePlan(&candidate)) {
+        SiteActionError(command.projectId,"Could not resample history geometry. Previous plan kept.");return;
+    }
+    if(!siteEditHistory.Accept(redo,site_edit_history::Capture(*editable.plan,selectedSitePointIndex,selectedSitePointsMask)))return;
+    *editable.plan=std::move(candidate);
+    selectedSitePointIndex=std::min<unsigned>(geometry.selected,editable.plan->pointCount-1);
+    selectedSitePointsMask=ValidPointMask(geometry.mask,editable.plan->pointCount);
+    ClearSiteActionError(command.projectId);
+    if(editable.saved) {++current.revision;projectSchedulerDirty=true;RefreshProjectStatus();}
+    else Changed();
+    EW_DEBUG_LOG("earthworks  site history %s site=%llu points=%u",redo?"redo":"undo",
+        static_cast<unsigned long long>(command.projectId),static_cast<unsigned>(geometry.count));
+    Message(redo?"Redid Site planning edit; terrain unchanged.":"Undid Site planning edit; terrain unchanged.");
+}
+bool UpdateCustomPlan(Plan& candidate,uint64_t siteId)
+{
+    const auto status=custom_slopes::Rebuild(candidate);
+    if(status==custom_slopes::Status::Ok)return true;
+    SiteActionError(siteId,custom_slopes::Message(status));return false;
+}
+const Plan* SectionSite(const Command& command)
+{
+    if(!SiteEditorMatches(command.projectId)||command.expectedNamedProjectId!=durableState.selectedProjectId)return nullptr;
+    if(creatingSite)return current.plan.complete?&current.plan:nullptr;
+    auto* site=FindProject(editingSiteId);
+    return site&&site->projectId==durableState.selectedProjectId&&site->plan.complete?&site->plan:nullptr;
+}
+void CancelSectionReference(const char* message)
+{
+    if(current.mode!=PickMode::SectionReference)return;
+    current.sectionPickResponse=sectionPickCommand.sectionPickRequest;current.sectionPickedReference.reset();
+    current.sectionMessage=message;sectionPickCommand={};current.mode=PickMode::None;
+}
 void Process(const Command& command)
 {
     if (command.generation != current.generation || !current.ready) return;
     if (pendingTerrainState && command.action!=Action::LoadMismatchedSites
-        && command.action!=Action::DiscardMismatchedSites) return;
+        && command.action!=Action::DiscardMismatchedSites) {
+        if(command.blueprintRequest){current.blueprintRequest=command.blueprintRequest;current.blueprintSuccess=false;current.blueprintMessage="Resolve the existing save-state review first.";}
+        return;
+    }
+    // A different existing map tool cancels this temporary reference pick,
+    // without modifying the saved Blueprint or the current plan.
+    if(current.mode==PickMode::BlueprintReference&&command.action!=Action::Pick
+        &&command.action!=Action::CancelPick&&command.action!=Action::CloseSiteEditor){
+        current.mode=PickMode::None;current.blueprintRequest=blueprintPickRequest;
+        current.blueprintSuccess=false;current.blueprintMessage="Reference pick cancelled by another tool.";
+        blueprintPickRequest=0;blueprintDirectCommand={};current.blueprintPreview.reset();
+    }
+    if(current.mode==PickMode::SectionReference&&command.action!=Action::Pick&&command.action!=Action::CancelPick)
+        CancelSectionReference("Section reference selection cancelled.");
     switch(command.action) {
     case Action::AddProjectFacility:
     case Action::RemoveProjectFacility:
@@ -793,6 +957,101 @@ void Process(const Command& command)
         break;
     }
     switch(command.action) {
+    case Action::SurveyTerrainSection: {
+        current.sectionResponse=command.sectionRequest;current.sectionSurvey.reset();
+        const auto* plan=SectionSite(command);const auto& key=command.sectionRequest.key;
+        TerrainGrid grid{};
+        if(!plan||!(key==terrain_section::Key(current.generation,durableState.selectedProjectId,command.projectId,*plan,key.line))
+            ||!terrain_section::Valid(key.line)||!ReadTerrainGrid(TerrainObject(),&grid)){
+            current.sectionMessage="Terrain section unavailable. Select a valid Site and refresh.";break;
+        }
+        auto survey=terrain_section::SampleGrid(*plan,key.line,grid,ReadHeight);
+        if(survey.points.empty()){current.sectionMessage="No section samples available.";break;}
+        current.sectionSurvey=std::make_shared<const terrain_section::Survey>(std::move(survey));
+        current.sectionMessage="Terrain profile sampled.";break;
+    }
+    case Action::BeginSectionReference: {
+        if(!SectionSite(command)||current.mode!=PickMode::None){current.sectionPickResponse=command.sectionPickRequest;current.sectionPickedReference.reset();current.sectionMessage="Finish the current map tool before selecting a section point.";break;}
+        sectionPickCommand=command;current.sectionPickedReference.reset();current.mode=PickMode::SectionReference;
+        current.sectionMessage="Click the terrain to select a section endpoint.";break;
+    }
+    case Action::ApplySectionEdit: {
+        current.sectionApplyResponse=command.sectionPickRequest;current.sectionApplySuccess=false;
+        auto editable=HistorySite();
+        if(!editable.context||!editable.plan||command.projectId!=editable.context->site||command.expectedNamedProjectId!=editable.context->project||command.expectedRevision!=current.revision||current.mode!=PickMode::None){current.sectionMessage="Site changed. Review the section before applying.";break;}
+        Plan candidate{};
+        const auto status=command.sectionPointEdit?terrain_section::AdjustPoint(*editable.plan,command.pointIndex,command.slopeValue,&candidate):terrain_section::Adjust(*editable.plan,command.sectionRequest.key.line,command.sectionEdit,&candidate);
+        if(status!=custom_slopes::Status::Ok){current.sectionMessage=custom_slopes::Message(status);break;}
+        if(site_edit_history::Same(site_edit_history::Capture(*editable.plan,0,0),site_edit_history::Capture(candidate,0,0))){current.sectionApplySuccess=true;current.sectionMessage="The Site already matches the profile.";break;}
+        // Same saved ground, unchanged footprint, same Plan and central history.
+        *editable.plan=std::move(candidate);ClearSiteActionError(command.projectId);
+        if(editable.saved){++current.revision;projectSchedulerDirty=true;RefreshProjectStatus();}else Changed();
+        current.sectionApplySuccess=true;current.sectionMessage="Profile applied to Site planning. Terrain unchanged; Undo restores the previous plan.";break;
+    }
+    case Action::BeginBlueprintReference:
+        current.blueprintCapture.reset();current.blueprintSampledHeight.reset();current.blueprintPickedReference.reset();
+        if(!command.blueprint||current.mode!=PickMode::None||creatingSite){current.blueprintRequest=command.blueprintRequest;current.blueprintSuccess=false;current.blueprintMessage="Finish the current Site tool before picking a reference.";break;}
+        blueprintPickRequest=command.blueprintRequest;blueprintDirectCommand=command;current.blueprintPreview=command.blueprint;current.blueprintPreviewPlacement=command.blueprintPlacement;current.mode=PickMode::BlueprintReference;
+        Message(command.blueprintDirect?"Click the terrain to place the planning.":"Click the terrain to set the Blueprint reference point.");break;
+    case Action::CaptureBlueprintSite:
+    case Action::CaptureBlueprintProject:
+    case Action::PlaceBlueprint:
+    case Action::SampleBlueprintHeight: {
+        namespace bp=blueprints;
+        current.blueprintRequest=command.blueprintRequest;
+        current.blueprintCapture.reset();current.blueprintSampledHeight.reset();current.blueprintPickedReference.reset();current.blueprintSuccess=false;
+        auto reply=[&](bool ok,const std::string& text){current.blueprintSuccess=ok;current.blueprintMessage=text;};
+        if(command.action==Action::CaptureBlueprintSite||command.action==Action::CaptureBlueprintProject){
+            bp::Blueprint captured;std::string error;bool ok=false;
+            if(command.action==Action::CaptureBlueprintProject){
+                const auto* project=FindNamedProject(command.projectId);
+                if(project)ok=bp::CaptureProject(durableState,project->id,project->name,captured,error);
+                else error="Project not found.";
+            }else if(command.projectId==0&&creatingSite&&current.plan.complete){
+                ok=bp::CaptureSite(current.plan,durableState.draftName,durableState.draftName,captured,error);
+            }else if(const auto* site=FindProject(command.projectId)){
+                ok=bp::CaptureSite(site->plan,site->name,site->name,captured,error);
+            }else error="Site not found or not complete.";
+            if(ok){float ground=0;if(ReadHeight(captured.reference.x,captured.reference.z,&ground))captured.referenceHeightOffset=double(captured.reference.y)-ground;
+                else captured.referenceHeightOffset.reset();
+                current.blueprintCapture=std::make_shared<const bp::Blueprint>(std::move(captured));}
+            reply(ok,ok?"Planning captured. No terrain changed.":error);break;
+        }
+        if(!command.blueprint){reply(false,"No Blueprint selected.");break;}
+        const auto& b=*command.blueprint;
+        auto at=command.blueprintPlacement;
+        if(command.action==Action::SampleBlueprintHeight){
+            TerrainGrid grid{};float ground=0;
+            if(!ReadTerrainGrid(TerrainObject(),&grid)||!std::isfinite(at.x)||!std::isfinite(at.z)
+                ||at.x<grid.originX||at.z<grid.originZ||at.x>=double(grid.originX)+double(grid.stepX)*grid.width
+                ||at.z>=double(grid.originZ)+double(grid.stepZ)*grid.depth
+                ||!ReadHeight(static_cast<float>(at.x),static_cast<float>(at.z),&ground)){
+                reply(false,"Could not sample the destination reference height.");break;}
+            current.blueprintSampledHeight=double(ground)+b.referenceHeightOffset.value_or(0.0);
+            reply(true,"Reference height sampled at the new location.");break;
+        }
+        if(creatingSite){reply(false,"Save or discard the current Site draft before placing a copy.");break;}
+        if(current.mode!=PickMode::None){reply(false,"Finish the current map tool before placing a Blueprint.");break;}
+        const auto destination=command.projectId;
+        std::string sampleError;
+        auto result=bp::Instantiate(durableState,b,at,destination,command.text,
+            [&](Plan& plan){const auto error=CheckProjectArea(plan,nullptr,nullptr);if(error!=ProjectAreaError::None){sampleError=ProjectAreaMessage(error);return false;}return SamplePlan(&plan);},
+            [&](const Plan& plan,std::string& error){
+                const double grade=MaximumSurfaceGrade(plan);
+                if((plan.safeAngles==SafeAnglesMode::Roads&&grade>MaxRoadGrade+1e-6)
+                    ||(plan.safeAngles==SafeAnglesMode::Vanilla&&grade>VanillaTerrainReferenceGrade+1e-6)){
+                    error="The Site exceeds its saved Safe Angles setting.";return false;}
+                for(const auto& other:durableState.earthworks)if((other.projectId!=destination)
+                    &&ProjectReservesFootprint(other.status)&&FootprintsOverlap(plan,other.plan)){
+                    error="The copy overlaps an unfinished Site in another Project.";return false;}
+                return true;
+            },command.blueprintProjectName);
+        if(!result.ok){reply(false,sampleError.empty()?result.error:sampleError);break;}
+        selectedProjectId=result.siteIds.front();editingSiteId=selectedProjectId;siteEditorOpen=true;creatingSite=false;
+        current.mode=PickMode::None;SelectSingleSitePoint(0);projectSchedulerDirty=true;
+        ++current.revision;if(!current.plan.first)SetDefaultDraftSiteName();RefreshProjectStatus();
+        reply(true,"New planning created. No terrain changed or work started.");break;
+    }
     case Action::LoadMismatchedSites: {
         if (!pendingTerrainState) break;
         auto loaded=std::move(pendingTerrainState->state);
@@ -804,7 +1063,7 @@ void Process(const Command& command)
         }
         RestoreDurableState(std::move(loaded));
         Message("Loaded saved Earthworks Sites. Review paused Sites before resuming work.");
-        host->log("earthworks  loaded mismatched companion by request; active Sites paused for terrain review");
+        EW_DEBUG_LOG("earthworks  loaded mismatched companion by request; active Sites paused for terrain review");
         break;
     }
     case Action::DiscardMismatchedSites:
@@ -816,7 +1075,7 @@ void Process(const Command& command)
         }
         pendingTerrainState.reset();
         Message("Discarded saved Earthworks data for this save.");
-        host->log("earthworks  discarded mismatched companion by request");
+        EW_DEBUG_LOG("earthworks  discarded mismatched companion by request");
         break;
     case Action::SettingsChanged:
         RefreshProjectStatus();
@@ -863,6 +1122,7 @@ void Process(const Command& command)
         break;
     }
     case Action::CloseSiteEditor:
+        if(current.mode==PickMode::BlueprintReference){current.mode=PickMode::None;current.blueprintRequest=blueprintPickRequest;current.blueprintSuccess=false;current.blueprintMessage="Reference pick cancelled.";blueprintPickRequest=0;blueprintDirectCommand={};current.blueprintPreview.reset();}
         if(creatingSite) {DiscardSiteDraft();Message("New Site draft discarded because its editor was closed.");}
         else {siteEditorOpen=false;RefreshProjectStatus();}
         break;
@@ -886,10 +1146,12 @@ void Process(const Command& command)
         else {Message("Select an editable Site before sampling its target height.");break;}
         Message("Click the ground to sample a target height. An active Site is paused while you edit it.");break;
     case Action::CancelPick:
-        if(current.mode==PickMode::Sample) Message("Height sampling cancelled.");
+        if(current.mode==PickMode::SectionReference)CancelSectionReference("Section selection cancelled.");
+        else if(current.mode==PickMode::Sample) Message("Height sampling cancelled.");
         else if(current.mode==PickMode::SampleSitePointTarget) Message("Point height sampling cancelled.");
         else if(current.mode==PickMode::DrawSite) Message("Site drawing paused. The current points are kept.");
         else if(current.mode==PickMode::InspectBuilding) Message("Facility picking cancelled.");
+        else if(current.mode==PickMode::BlueprintReference){current.blueprintRequest=blueprintPickRequest;current.blueprintSuccess=false;current.blueprintMessage="Reference pick cancelled.";blueprintPickRequest=0;blueprintDirectCommand={};current.blueprintPreview.reset();}
         current.mode=PickMode::None;
         break;
     case Action::FinishSite: {
@@ -898,11 +1160,11 @@ void Process(const Command& command)
     case Action::Pick: {
 #if defined(EARTHWORKS_DEVELOPER_UI)
         if(current.mode==PickMode::DrawSite&&host&&host->log)
-            host->log("earthworks draw-click processed points=%u creating=%d cursorValid=%d cursorX=%.2f cursorZ=%.2f snap=%d grid=%d",
+            EW_DEBUG_LOG("earthworks draw-click processed points=%u creating=%d cursorValid=%d cursorX=%.2f cursorZ=%.2f snap=%d grid=%d",
                 current.plan.pointCount,static_cast<int>(creatingSite),static_cast<int>(current.cursorValid),current.cursor.x,current.cursor.z,
                 static_cast<int>(siteDraftLockToGrid),static_cast<int>(current.terrainGridValid));
 #endif
-        if (!current.cursorValid) { if(siteEditorOpen)SiteActionError(creatingSite?0:editingSiteId,"No ground under the cursor. Try another point.");else Message("No ground under the cursor. Try another point."); break; }
+        if (!current.cursorValid) { if(current.mode==PickMode::BlueprintReference){current.blueprintRequest=blueprintPickRequest;current.blueprintSuccess=false;current.blueprintMessage="No ground under the cursor. Try another point.";}else if(current.mode==PickMode::SectionReference)current.sectionMessage="No ground under the cursor. Try another point.";else if(siteEditorOpen)SiteActionError(creatingSite?0:editingSiteId,"No ground under the cursor. Try another point.");else Message("No ground under the cursor. Try another point."); break; }
         if(current.mode==PickMode::InspectBuilding) {
             FindWorkforceBuildings(current.cursor);current.mode=PickMode::None;RefreshProjectStatus();
             Message("Select your Earthworks facility in the Projects tab, then assign it to the selected project.");break;
@@ -913,7 +1175,30 @@ void Process(const Command& command)
             grid.stepX=current.terrainGridStepX;grid.stepZ=current.terrainGridStepZ;
             p=SnapToTerrainGrid(p,grid);
         }
-        if (!ReadHeight(p.x,p.z,&p.y)) { if(siteEditorOpen)SiteActionError(creatingSite?0:editingSiteId,"Cannot sample terrain here. Try another point.");else Message("Cannot sample terrain here. Try another point."); break; }
+        if (!ReadHeight(p.x,p.z,&p.y)) { if(current.mode==PickMode::BlueprintReference){current.blueprintRequest=blueprintPickRequest;current.blueprintSuccess=false;current.blueprintMessage="Cannot sample terrain here. Try another point.";}else if(current.mode==PickMode::SectionReference)current.sectionMessage="Cannot sample terrain here. Try another point.";else if(siteEditorOpen)SiteActionError(creatingSite?0:editingSiteId,"Cannot sample terrain here. Try another point.");else Message("Cannot sample terrain here. Try another point."); break; }
+        if(current.mode==PickMode::SectionReference){
+            if(!SectionSite(sectionPickCommand)){CancelSectionReference("Site changed. Select the section again.");break;}
+            current.sectionPickResponse=sectionPickCommand.sectionPickRequest;current.sectionPickedReference=p;
+            current.sectionMessage="Section endpoint selected.";sectionPickCommand={};current.mode=PickMode::None;break;
+        }
+        if(current.mode==PickMode::BlueprintReference){
+            if(blueprintDirectCommand.blueprintDirect){
+                // Reuse the normal command path exactly once for this click.
+                auto place=blueprintDirectCommand;place.action=Action::PlaceBlueprint;
+                place.blueprintPlacement=blueprints::AtReference(*place.blueprint,place.blueprintPlacement,p);
+                current.mode=PickMode::None;Process(place);
+                if(current.blueprintSuccess){blueprintPickRequest=0;blueprintDirectCommand={};current.blueprintPreview.reset();}
+                else {
+                    // A rejected placement is non-mutating; keep the cursor tool active.
+                    current.mode=PickMode::BlueprintReference;current.blueprintRequest=blueprintPickRequest;
+                }
+            }else{
+                current.blueprintRequest=blueprintPickRequest;blueprintPickRequest=0;blueprintDirectCommand={};current.blueprintSuccess=true;
+                current.blueprintPickedReference=p;current.blueprintPreview.reset();current.blueprintMessage="Reference set. Check the preview and place the Blueprint.";
+                current.mode=PickMode::None;
+            }
+            break;
+        }
         if(current.mode==PickMode::None&&!siteEditorOpen) {
             auto site=std::find_if(durableState.earthworks.begin(),durableState.earthworks.end(),[&](const SavedEarthwork& item) {
                 if(item.projectId!=durableState.selectedProjectId)return false;
@@ -927,7 +1212,9 @@ void Process(const Command& command)
             if(creatingSite) {
                 const uint32_t mask=ValidPointMask(selectedSitePointsMask,current.plan.pointCount);
                 if(selectedSitePointIndex>=current.plan.pointCount||!mask) {current.mode=PickMode::None;SiteActionError(0,"Select at least one Site point before sampling its height.");break;}
-                history.Commit(current.plan);for(unsigned i=0;i<current.plan.pointCount;++i)if(mask&PointMask(i))current.plan.points[i].y=p.y;current.plan.RefreshBounds();
+                Plan candidate=current.plan;for(unsigned i=0;i<candidate.pointCount;++i)if(mask&PointMask(i))candidate.points[i].y=p.y;candidate.RefreshBounds();
+                if(!UpdateCustomPlan(candidate,0)){current.mode=PickMode::None;break;}
+                history.Commit(current.plan);current.plan=std::move(candidate);
                 current.mode=PickMode::None;ClearSiteActionError(0);Changed();Message("Draft point height sampled; terrain remains unchanged.");
             } else {
                 auto* site=FindProject(editingSiteId);
@@ -936,16 +1223,18 @@ void Process(const Command& command)
                 }
                 const uint32_t mask=ValidPointMask(selectedSitePointsMask,site->plan.pointCount);
                 if(selectedSitePointIndex>=site->plan.pointCount||!mask) {current.mode=PickMode::None;SiteActionError(site->id,"Select at least one Site point before sampling its height.");break;}
+                Plan candidate=site->plan;for(unsigned i=0;i<candidate.pointCount;++i)if(mask&PointMask(i))candidate.points[i].y=p.y;candidate.RefreshBounds();
+                if(!UpdateCustomPlan(candidate,site->id)){current.mode=PickMode::None;break;}
                 if(site->status==ProjectStatus::Running||site->status==ProjectStatus::Waiting){site->status=ProjectStatus::Paused;projectSchedulerDirty=true;}
                 if(site->status==ProjectStatus::Paused)site->needsReview=true;
-                for(unsigned i=0;i<site->plan.pointCount;++i)if(mask&PointMask(i))site->plan.points[i].y=p.y;
-                site->plan.RefreshBounds();current.mode=PickMode::None;selectedProjectId=site->id;siteEditorOpen=true;++current.revision;
+                site->plan=std::move(candidate);current.mode=PickMode::None;selectedProjectId=site->id;siteEditorOpen=true;++current.revision;
                 ClearSiteActionError(site->id);RefreshProjectStatus();Message(site->needsReview?"Point height sampled. Review this Site before resuming.":"Point height sampled; terrain remains unchanged.");
             }
         } else if (current.mode == PickMode::Sample) {
-            history.Commit(current.plan); current.plan.target = p.y;
-            for(unsigned i=0;i<current.plan.pointCount;++i)current.plan.points[i].y=p.y;
-            current.plan.RefreshBounds();current.mode = PickMode::None;
+            Plan candidate=current.plan;candidate.target=p.y;
+            for(unsigned i=0;i<candidate.pointCount;++i)candidate.points[i].y=p.y;
+            candidate.RefreshBounds();if(!UpdateCustomPlan(candidate,0)){current.mode=PickMode::None;break;}
+            history.Commit(current.plan);current.plan=std::move(candidate);current.mode = PickMode::None;
             Message("Height sampled. Adjust the target or select a new area."); Changed();
         } else if(current.mode==PickMode::DrawSite) {
             if(shapeMode==SiteShapeMode::FreeDraw&&current.plan.pointCount) {
@@ -983,9 +1272,10 @@ pick_done:
     }
     case Action::Target:
         if (std::isfinite(command.value) && std::abs(command.value)<100000) {
-            history.Commit(current.plan); current.plan.target = command.value;
-            for(unsigned i=0;i<current.plan.pointCount;++i)current.plan.points[i].y=command.value;
-            current.plan.RefreshBounds();ClearSiteActionError(0);Changed(); Message("Target updated. Actual terrain is unchanged.");
+            Plan candidate=current.plan;candidate.target=command.value;
+            for(unsigned i=0;i<candidate.pointCount;++i)candidate.points[i].y=command.value;
+            candidate.RefreshBounds();if(!UpdateCustomPlan(candidate,0))break;
+            history.Commit(current.plan);current.plan=std::move(candidate);ClearSiteActionError(0);Changed(); Message("Target updated. Actual terrain is unchanged.");
         } else Message("Enter a finite height within the terrain preview's numeric range.");
         break;
     case Action::SetSiteTarget: {
@@ -994,12 +1284,13 @@ pick_done:
             SiteActionError(command.projectId,"That Site target could not be updated.");break;
         }
         if(site->status==ProjectStatus::Completed) {SiteActionError(site->id,"Finished Sites cannot be edited.");break;}
+        Plan candidate=site->plan;candidate.target=command.value;
+        for(unsigned i=0;i<candidate.pointCount;++i)candidate.points[i].y=command.value;
+        candidate.RefreshBounds();if(!UpdateCustomPlan(candidate,site->id))break;
         const bool pausedForEdit=site->status==ProjectStatus::Running||site->status==ProjectStatus::Waiting;
         if(pausedForEdit){site->status=ProjectStatus::Paused;projectSchedulerDirty=true;}
         if(site->status==ProjectStatus::Paused)site->needsReview=true;
-        site->plan.target=command.value;
-        for(unsigned i=0;i<site->plan.pointCount;++i)site->plan.points[i].y=command.value;
-        site->plan.RefreshBounds();editingSiteId=site->id;selectedProjectId=site->id;siteEditorOpen=true;creatingSite=false;++current.revision;
+        site->plan=std::move(candidate);editingSiteId=site->id;selectedProjectId=site->id;siteEditorOpen=true;creatingSite=false;++current.revision;
         ClearSiteActionError(site->id);RefreshProjectStatus();Message(pausedForEdit?"Site paused and target updated. Review terrain before resuming.":site->needsReview?"Target changed. Review this Site before resuming.":"Site target updated; terrain remains unchanged.");break;
     }
     case Action::SelectSitePoint: {
@@ -1032,30 +1323,53 @@ pick_done:
         RefreshProjectStatus();break;
     }
     case Action::SetSitePointTarget:
-    case Action::AdjustSitePointTarget: {
+    case Action::AdjustSitePointTarget:
+    case Action::SetPrecisionSlope: {
+        const bool precision=command.action==Action::SetPrecisionSlope;
         auto* site=creatingSite?nullptr:FindProject(editingSiteId);
         Plan* plan=creatingSite?&current.plan:(site?&site->plan:nullptr);
+        if(precision&&(!SiteEditorMatches(command.projectId)||command.expectedRevision!=current.revision
+            ||command.expectedNamedProjectId!=durableState.selectedProjectId||current.mode!=PickMode::None
+            ||(!creatingSite&&(!site||site->projectId!=durableState.selectedProjectId)))) {
+            Message("Site changed. Review the slope and try again.");break;
+        }
         if(!plan||command.pointIndex>=plan->pointCount||!std::isfinite(command.value)||std::abs(command.value)>=100000) {SiteActionError(site?site->id:0,"Select a valid Site point and height.");break;}
         if(site&&site->status==ProjectStatus::Completed){SiteActionError(site->id,"Finished Sites cannot be edited.");break;}
+        float value=command.value;
+        unsigned targetIndex=command.pointIndex;
+        if(precision) {
+            targetIndex=command.slopeTargetIndex;
+            const auto result=precision_slope::Calculate(*plan,command.pointIndex,targetIndex,command.slopeValue,
+                command.slopeDegrees?precision_slope::Unit::Degrees:precision_slope::Unit::Percent);
+            if(!result.valid){SiteActionError(site?site->id:0,"Enter a valid slope between two different Site points.");break;}
+            value=result.targetHeight;
+            if(plan->points[targetIndex].y==value){Message("Target height already matches the requested slope.");break;}
+        }
         const bool relative=command.action==Action::AdjustSitePointTarget;
         const uint32_t selectedMask=ValidPointMask(selectedSitePointsMask,plan->pointCount);
-        const uint32_t mask=command.allSitePoints&&relative
-            ?(plan->pointCount==MaxSitePoints?UINT32_MAX:((1u<<plan->pointCount)-1u)):selectedMask;
+        const uint32_t mask=precision?PointMask(targetIndex):(command.allSitePoints&&relative
+            ?(plan->pointCount==MaxSitePoints?UINT32_MAX:((1u<<plan->pointCount)-1u)):selectedMask);
         if(!mask){SiteActionError(site?site->id:0,"Select at least one Site point before changing height.");break;}
         bool valid=true;
         for(unsigned i=0;i<plan->pointCount;++i)if(mask&PointMask(i)) {
-            const float height=relative?plan->points[i].y+command.value:command.value;
+            const float height=relative?plan->points[i].y+value:value;
             if(!std::isfinite(height)||std::abs(height)>=100000)valid=false;
         }
         if(!valid){SiteActionError(site?site->id:0,"The adjusted height is outside the allowed range.");break;}
+        Plan candidate=*plan;
+        for(unsigned i=0;i<candidate.pointCount;++i)if(mask&PointMask(i))
+            candidate.points[i].y=relative?candidate.points[i].y+value:value;
+        candidate.RefreshBounds();if(!UpdateCustomPlan(candidate,site?site->id:0))break;
         if(site) {
             const bool active=site->status==ProjectStatus::Running||site->status==ProjectStatus::Waiting;
             if(active){site->status=ProjectStatus::Paused;projectSchedulerDirty=true;}
             if(site->status==ProjectStatus::Paused)site->needsReview=true;
         }
-        for(unsigned i=0;i<plan->pointCount;++i)if(mask&PointMask(i))
-            plan->points[i].y=relative?plan->points[i].y+command.value:command.value;
-        plan->RefreshBounds();selectedSitePointIndex=command.pointIndex;selectedSitePointsMask=selectedMask;
+        *plan=std::move(candidate);selectedSitePointIndex=precision?targetIndex:command.pointIndex;
+        selectedSitePointsMask=precision?PointMask(targetIndex):selectedMask;
+        if(precision)EW_DEBUG_LOG("earthworks  precision slope applied site=%llu from=%u to=%u requested=%.8g unit=%s target=%.6f",
+            static_cast<unsigned long long>(command.projectId),command.pointIndex+1,targetIndex+1,command.slopeValue,
+            command.slopeDegrees?"degrees":"percent",static_cast<double>(value));
         if(site){editingSiteId=site->id;selectedProjectId=site->id;siteEditorOpen=true;creatingSite=false;ClearSiteActionError(site->id);++current.revision;RefreshProjectStatus();Message(site->needsReview?"Point height changed. Review this Site before resuming.":"Point height changed; terrain remains unchanged.");}
         else {ClearSiteActionError(0);Changed();Message("Point height changed; terrain is unchanged.");}
         break;
@@ -1069,6 +1383,7 @@ pick_done:
         if(!plan||(!plan->complete&&!(creatingSite&&command.action==Action::MoveSitePoint))
             ||(!creatingSite&&(!site||site->status==ProjectStatus::Completed))) {SiteActionError(site?site->id:0,"Select an editable Site first.");break;}
         Plan edited=*plan;
+        auto sideGrades=custom_slopes::Requested(edited);
         const unsigned index=command.pointIndex;
         if(command.action==Action::AddSitePoint) {
             if(edited.pointCount>=MaxSitePoints||index>=edited.pointCount){SiteActionError(site?site->id:0,"Cannot add another point here.");break;}
@@ -1086,16 +1401,19 @@ pick_done:
             } else if(dx*dx+dz*dz<4.0*MinSitePointSpacing*MinSitePointSpacing) {
                 SiteActionError(site?site->id:0,"This edge is too short to add a point while keeping the 5 m spacing.");break;
             }
-            const Point insertedPoint=command.value>0.5f?command.point:Point{(edited.points[index].x+edited.points[next].x)*0.5f,(edited.points[index].y+edited.points[next].y)*0.5f,(edited.points[index].z+edited.points[next].z)*0.5f};
+            Point insertedPoint=command.value>0.5f?command.point:Point{(edited.points[index].x+edited.points[next].x)*0.5f,(edited.points[index].y+edited.points[next].y)*0.5f,(edited.points[index].z+edited.points[next].z)*0.5f};
+            if(edited.customSlopes){insertedPoint.y=static_cast<float>(edited.customSlopes->crown.At({insertedPoint.x,insertedPoint.z}));custom_slopes::SplitEdge(sideGrades,edited.pointCount,index);}
             for(unsigned i=edited.pointCount;i>next;--i)edited.points[i]=edited.points[i-1];
             edited.points[next]=insertedPoint;++edited.pointCount;selectedSitePointIndex=next;
         } else if(command.action==Action::RemoveSitePoint) {
             if(edited.pointCount<=3||index>=edited.pointCount){SiteActionError(site?site->id:0,"A Site needs at least three points.");break;}
+            if(edited.customSlopes&&!custom_slopes::MergeEdge(sideGrades,edited.pointCount,index)){SiteActionError(site?site->id:0,"The two merging edges have different custom grades. Set them equal before merging.");break;}
             for(unsigned i=index;i+1<edited.pointCount;++i)edited.points[i]=edited.points[i+1];
             --edited.pointCount;selectedSitePointIndex=std::min<unsigned>(index,edited.pointCount-1);
         } else if(command.action==Action::MoveSitePoint) {
             if(index>=edited.pointCount||!std::isfinite(command.point.x)||!std::isfinite(command.point.z)){SiteActionError(site?site->id:0,"Select a valid point to move.");break;}
             edited.points[index].x=command.point.x;edited.points[index].z=command.point.z;selectedSitePointIndex=index;
+            if(edited.customSlopes)edited.points[index].y=static_cast<float>(edited.customSlopes->crown.At({command.point.x,command.point.z}));
         } else {
             if(!edited.complete||!std::isfinite(command.point.x)||!std::isfinite(command.point.z)
                 ||(std::abs(command.point.x)<0.5f&&std::abs(command.point.z)<0.5f)) {SiteActionError(site?site->id:0,"Drag the Site at least 0.5 m to move it.");break;}
@@ -1111,6 +1429,7 @@ pick_done:
                 &&ProjectReservesFootprint(other.status)&&FootprintsOverlap(edited,other.plan))overlap=true;
             if(overlap){SiteActionError(site?site->id:0,"That edit overlaps an unfinished Site in another Project.");break;}
             if(!SamplePlan(&edited)){SiteActionError(site?site->id:0,"Could not resample the edited Site. Its previous shape is kept.");break;}
+            if(edited.customSlopes){const auto status=custom_slopes::Attach(edited,sideGrades);if(status!=custom_slopes::Status::Ok){SiteActionError(site?site->id:0,custom_slopes::Message(status));break;}}
         } else {
             bool tooClose=false;
             for(unsigned i=0;i<edited.pointCount;++i)for(unsigned j=i+1;j<edited.pointCount;++j) {
@@ -1131,6 +1450,76 @@ pick_done:
     case Action::Clear:
         history.Commit(current.plan); current.plan = Plan{}; current.mode = PickMode::None;
         Changed(); Message("Preview cleared. Select area to begin again."); break;
+    case Action::SetRectangleDimensions:
+    case Action::RotateSiteShape: {
+        // Same edit/history eligibility and stale-command contract as SetUniformRamp.
+        auto editable=HistorySite();
+        if(!editable.context||!editable.plan||command.projectId!=editable.context->site
+            ||command.expectedNamedProjectId!=editable.context->project||command.expectedRevision!=current.revision
+            ||current.mode!=PickMode::None) {Message("Site changed or is not eligible for precision geometry editing.");break;}
+        const bool rectangle=command.action==Action::SetRectangleDimensions;
+        auto result=rectangle
+            ?precision_dimensions::Rectangle(*editable.plan,command.pointIndex,command.dimensionsLength,command.dimensionsWidth,command.rotationDegrees)
+            :precision_dimensions::Rotate(*editable.plan,command.pointIndex,command.rotationDegrees);
+        if(!result.valid){SiteActionError(command.projectId,"Invalid dimensions or rotation. Keep at least 5 m between points. Previous plan kept.");break;}
+        bool changed=false;
+        for(unsigned i=0;i<result.plan.pointCount;++i) {
+            const auto& a=editable.plan->points[i];const auto& b=result.plan.points[i];
+            changed|=a.x!=b.x||a.z!=b.z;
+        }
+        if(!changed){Message("Site already matches the requested geometry.");break;}
+        bool overlap=false;
+        for(const auto& other:durableState.earthworks)if(other.id!=command.projectId
+            &&other.projectId!=editable.context->project&&ProjectReservesFootprint(other.status)
+            &&FootprintsOverlap(result.plan,other.plan))overlap=true;
+        if(overlap){SiteActionError(command.projectId,"That edit overlaps an unfinished Site in another Project. Previous plan kept.");break;}
+        // A numeric footprint must remain on the actual map; no executor-specific
+        // padding, grid snapping or work-size restriction is added to planning.
+        TerrainGrid geometryGrid{};
+        if(!ReadTerrainGrid(TerrainObject(),&geometryGrid)||!precision_dimensions::WithinTerrain(result.plan,geometryGrid)){
+            SiteActionError(command.projectId,"Edited Site is outside the available terrain or terrain is unavailable. Previous plan kept.");break;
+        }
+        // No terrain write. Reuse existing terrain sampler and slope profile builder.
+        if(!SamplePlan(&result.plan)){SiteActionError(command.projectId,"Could not resample the edited Site. Previous plan kept.");break;}
+        const auto status=custom_slopes::Attach(result.plan,custom_slopes::Requested(*editable.plan));
+        if(status!=custom_slopes::Status::Ok){SiteActionError(command.projectId,custom_slopes::Message(status));break;}
+        *editable.plan=std::move(result.plan);
+        // The central command loop records one complete geometry/history transaction.
+        ClearSiteActionError(command.projectId);
+        if(editable.saved){++current.revision;projectSchedulerDirty=true;RefreshProjectStatus();}
+        else Changed();
+        Message(rectangle?"Site dimensions updated; terrain unchanged.":"Site rotated; terrain unchanged.");
+        break;
+    }
+    case Action::SetUniformRamp: {
+        auto editable=HistorySite();
+        if(!editable.context||!editable.plan||command.projectId!=editable.context->site
+            ||command.expectedNamedProjectId!=editable.context->project||command.expectedRevision!=current.revision
+            ||current.mode!=PickMode::None) {Message("Site changed or is not eligible for ramp planning.");break;}
+        auto result=uniform_ramp::Calculate(*editable.plan,command.pointIndex,command.slopeTargetIndex,
+            command.slopeValue,command.rampCrossValue,command.slopeDegrees?uniform_ramp::Unit::Degrees:uniform_ramp::Unit::Percent);
+        if(!result.valid){SiteActionError(command.projectId,"Invalid ramp direction, slope or target height. Previous plan kept.");break;}
+        const bool customRequested=std::any_of(command.rampSideGrades.begin(),command.rampSideGrades.end(),[](double grade){return grade!=0.0;});
+        if(!customRequested&&site_edit_history::Same(site_edit_history::Capture(*editable.plan,0,0),site_edit_history::Capture(result.plan,0,0))) {
+            Message("Site already matches the requested ramp.");break;
+        }
+        // The footprint is unchanged. Use current terrain samples before committing.
+        if(!SamplePlan(&result.plan)){SiteActionError(command.projectId,"Could not sample ramp area. Previous plan kept.");break;}
+        if(customRequested){const auto status=custom_slopes::Attach(result.plan,command.rampSideGrades);
+            if(status!=custom_slopes::Status::Ok){SiteActionError(command.projectId,custom_slopes::Message(status));break;}
+            if(site_edit_history::Same(site_edit_history::Capture(*editable.plan,0,0),site_edit_history::Capture(result.plan,0,0))){Message("Site already matches the requested ramp.");break;}}
+        *editable.plan=std::move(result.plan);
+        ClearSiteActionError(command.projectId);
+        if(editable.saved){++current.revision;projectSchedulerDirty=true;RefreshProjectStatus();}
+        else Changed();
+        EW_DEBUG_LOG("earthworks  uniform ramp applied site=%llu from=%u toward=%u along=%.8g cross=%.8g unit=%s points=%u",
+            static_cast<unsigned long long>(command.projectId),command.pointIndex+1,command.slopeTargetIndex+1,
+            command.slopeValue,command.rampCrossValue,command.slopeDegrees?"degrees":"percent",static_cast<unsigned>(editable.plan->pointCount));
+        Message("Ramp planned; terrain unchanged. Undo restores the previous geometry.");break;
+    }
+    case Action::UndoSiteGeometry:
+    case Action::RedoSiteGeometry:
+        ApplySiteHistory(command);break;
     case Action::Undo:
         current.plan = history.Undo(current.plan);
         current.mode = current.plan.complete ? PickMode::None : PickMode::DrawSite;
@@ -1170,7 +1559,7 @@ pick_done:
         current.mode=PickMode::None;
         history.Reset();
         Changed();
-        host->log("earthworks  site confirmed and queued id=%llu name=%s priority=%zu",static_cast<unsigned long long>(project.id),project.name.c_str(),durableState.earthworks.size());
+        EW_DEBUG_LOG("earthworks  site confirmed and queued id=%llu name=%s priority=%zu",static_cast<unsigned long long>(project.id),project.name.c_str(),durableState.earthworks.size());
         Message("Earthwork site queued in the selected project.");
         break;
     }
@@ -1264,7 +1653,7 @@ pick_done:
         ResetProjectWorkBacklog(project->id);
         ++current.revision;
         RefreshProjectStatus();
-        host->log("earthworks  facility removed from project=%llu facility=%u remaining=%zu",
+        EW_DEBUG_LOG("earthworks  facility removed from project=%llu facility=%u remaining=%zu",
             static_cast<unsigned long long>(project->id),id,project->facilityIds.size());
         Message(project->facilityIds.empty()
             ?"Facility removed. Active Sites will pause with progress preserved because the Project has no assigned facilities."
@@ -1308,7 +1697,8 @@ pick_done:
         durableState.earthworks.erase(project);
         if(editingSiteId==removedId){editingSiteId=0;siteEditorOpen=false;}
         RefreshProjectStatus();
-        host->log("earthworks  site deleted id=%llu",static_cast<unsigned long long>(removedId));
+        lastCompletionChecks.erase(removedId);
+        EW_DEBUG_LOG("earthworks  site deleted id=%llu",static_cast<unsigned long long>(removedId));
         Message("Site deleted. Terrain already changed is kept.");
         break;
     }
@@ -1368,7 +1758,8 @@ pick_done:
             const char* retainedStatus="The Site remains completed.";
             BuildingReading facility{};WorkforceView workforce{};uint32_t facilityId=0;
             ClearSiteActionError(project.id);
-            if(!raiseLower || !heightQuery || !openHeightmap || !closeHeightmap) {
+            if(sharedWriterUncertain){SiteActionError(project.id,"Earthworks writes withheld after a native Open/Close failure; no verified safe writer state in this session.");break;}
+            if(!NativeWriterIdentityValid()) {
                 if(restarting){char message[112]{};sprintf_s(message,"Native terrain writer is unavailable. %s",retainedStatus);SiteActionError(project.id,message);}
                 else SiteActionError(project.id,"Native terrain writer is unavailable for this game build. Site remains queued.");
                 break;
@@ -1393,7 +1784,7 @@ pick_done:
             }
             TerrainGrid grid{};GridRect rect{};const auto areaError=CheckProjectArea(project.plan,&grid,&rect);
             if(areaError!=ProjectAreaError::None) {
-                host->log("earthworks  start rejected project=%llu facility=%u area=%s grid=%dx%d origin=(%.3f,%.3f) step=(%.3f,%.3f) plan=(%.3f,%.3f)..(%.3f,%.3f)",
+                EW_DEBUG_LOG("earthworks  start rejected project=%llu facility=%u area=%s grid=%dx%d origin=(%.3f,%.3f) step=(%.3f,%.3f) plan=(%.3f,%.3f)..(%.3f,%.3f)",
                     static_cast<unsigned long long>(project.id),facilityId,ProjectAreaErrorText(areaError),grid.width,grid.depth,
                     grid.originX,grid.originZ,grid.stepX,grid.stepZ,project.plan.a.x,project.plan.a.z,project.plan.b.x,project.plan.b.z);
                 SiteActionError(project.id,ProjectAreaMessage(areaError));break;
@@ -1407,47 +1798,65 @@ pick_done:
             float maxDifference=0;
             if(!restarting)for(size_t i=0;i<refreshed.ground.size();++i)maxDifference=std::max(maxDifference,std::abs(refreshed.ground[i]-project.plan.ground[i]));
             if(!restarting&&maxDifference>TerrainReadbackToleranceMeters) {
-                host->log("earthworks  start rejected project=%llu terrain changed after planning maxDelta=%.6f tolerance=%.3f area=(%.3f,%.3f)..(%.3f,%.3f)",
+                EW_DEBUG_LOG("earthworks  start rejected project=%llu terrain changed after planning maxDelta=%.6f tolerance=%.3f area=(%.3f,%.3f)..(%.3f,%.3f)",
                     static_cast<unsigned long long>(project.id),maxDifference,TerrainReadbackToleranceMeters,project.plan.a.x,project.plan.a.z,project.plan.b.x,project.plan.b.z);
                 SiteActionError(project.id,"Terrain changed since planning. Replan the footprint before starting.");break;
             }
-            double totalWork=0;
-            if(!MeasureTerrainWork(refreshed,grid,rect,&totalWork)) {
+            if(restarting&&refreshed.customSlopes)refreshed.ground=project.plan.ground; // retain the saved foot profile
+            double totalWork=0;bool satisfied=false;
+            if(!MeasureTerrainWork(restarting?refreshed:project.plan,grid,rect,&totalWork,&satisfied)) {
                 if(restarting){char message[112]{};sprintf_s(message,"Could not measure current terrain work. %s",retainedStatus);SiteActionError(project.id,message);}
                 else SiteActionError(project.id,"Could not measure the Site's starting terrain work. It remains queued.");
                 break;
             }
-            if(restarting)project.plan=std::move(refreshed);
+            if(!restarting&&!satisfied&&BoundaryDebugEnabled()) {
+                const bool otherActive=std::any_of(durableState.earthworks.begin(),durableState.earthworks.end(),[&](const SavedEarthwork& other){return other.id!=project.id&&(other.status==ProjectStatus::Running||other.status==ProjectStatus::Waiting);});
+                BeginBoundaryAudit(project.id,project.plan,grid,otherActive);
+            }
+            if(restarting){InvalidateBoundary("restart");project.plan=std::move(refreshed);}
             project.totalWorkM3=static_cast<float>(totalWork);
-            project.progress=restarting?0.0f:(totalWork<=1e-6?1.0f:std::clamp(project.progress,0.0f,0.999999f));
-            project.status=restarting?ProjectStatus::Paused:(totalWork<=1e-6?ProjectStatus::Completed:ProjectStatus::Running);
+            project.progress=restarting?0.0f:(satisfied?1.0f:std::clamp(project.progress,0.0f,0.999999f));
+            project.status=restarting?ProjectStatus::Paused:(satisfied?ProjectStatus::Completed:ProjectStatus::Running);
             if(project.status==ProjectStatus::Completed)completedSiteId=project.id;
             project.needsReview=false;project.workRemainderM3=0;project.allocatedRateUnits=0;project.allocatedMachines=0;project.allocatedWorkers=0;
-            host->log("earthworks  site=%llu %s terrain work=%.3f m3",static_cast<unsigned long long>(project.id),restarting?"restarted":"started",totalWork);
-            lastSimulationHour=SimulationHourClock(current);
+            EW_DEBUG_LOG("earthworks  site=%llu %s terrain work=%.3f m3",static_cast<unsigned long long>(project.id),restarting?"restarted":"started",totalWork);
+            if(project.status==ProjectStatus::Running)activatedThisFrame.push_back(project.id);
+            projectSchedulerDirty=true;
             ClearSiteActionError(project.id);
             if(!completedSiteId)RefreshProjectStatus();
-            Message(restarting?"Site restarted and paused from the current terrain. Resume it when ready.":(totalWork<=1e-6?"Site is already at its saved target height.":"Site started. It works when its priority receives Project facility capacity."));break;
+            Message(restarting?"Site restarted and paused from the current terrain. Resume it when ready.":(satisfied?"Site is already at its saved target height.":"Site started. It works when its priority receives Project facility capacity."));break;
         }
         if(completedSiteId) {MoveCompletedSiteToProjectEnd(completedSiteId);RefreshProjectStatus();}
         break;
     }
     case Action::PauseProject:
         for(auto& project:durableState.earthworks)if(project.id==command.projectId && (project.status==ProjectStatus::Running||project.status==ProjectStatus::Waiting)) {
+            if(boundaryObserver.Site()==project.id)InvalidateBoundary("manual pause");
             project.status=ProjectStatus::Paused;project.allocatedRateUnits=0;project.allocatedMachines=0;project.allocatedWorkers=0;RefreshProjectStatus();Message("Site paused. Current terrain and progress are kept.");break;
         }
         break;
-    case Action::ResumeProject:
+    case Action::ResumeProject: {
+        uint64_t completedSiteId=0;
         for(auto& project:durableState.earthworks)if(project.id==command.projectId && project.status==ProjectStatus::Paused && !project.needsReview) {
             BuildingReading facility{};uint32_t facilityId=0;
             ClearSiteActionError(project.id);
             if(!FindAssignedFacility(project,&facilityId,&facility)){SiteActionError(project.id,"Assign this paused Project to an available Earthworks facility first.");break;}
             TerrainGrid grid{};GridRect rect{};const auto areaError=CheckProjectArea(project.plan,&grid,&rect);
             if(areaError!=ProjectAreaError::None) {SiteActionError(project.id,ProjectAreaMessage(areaError));break;}
-            project.status=ProjectStatus::Running;lastSimulationHour=SimulationHourClock(current);
-            ClearSiteActionError(project.id);RefreshProjectStatus();Message("Site resumed.");break;
+            if(sharedWriterUncertain){SiteActionError(project.id,"Earthworks writes withheld after a native Open/Close failure; no verified safe writer state in this session.");break;}
+            if(!NativeWriterIdentityValid()){SiteActionError(project.id,"Native terrain writer identity is unavailable. The Site remains paused.");break;}
+            double remaining=0;bool satisfied=false;
+            if(!MeasureTerrainWork(project.plan,grid,rect,&remaining,&satisfied)){SiteActionError(project.id,"Cannot validate saved Site targets and current terrain. Site remains paused.");break;}
+            InvalidateBoundary("resume without fresh isolated baseline");
+            slim::ResumeMeasured(project,remaining,satisfied);
+            projectSchedulerDirty=true;ClearSiteActionError(project.id);
+            if(satisfied){completedSiteId=project.id;Message("Site already satisfies the saved target; no further earthworks needed.");break;}
+            activatedThisFrame.push_back(project.id);
+            RefreshProjectStatus();Message("Site resumed against the saved target.");break;
         }
+        if(completedSiteId){MoveCompletedSiteToProjectEnd(completedSiteId);RefreshProjectStatus();}
         break;
+    }
     case Action::ReviewResumeProject:
     {
         uint64_t completedSiteId=0;
@@ -1457,36 +1866,22 @@ pick_done:
             if(!FindAssignedFacility(project,&facilityId,&facility)){SiteActionError(project.id,"Assign this paused Project to an available Earthworks facility before reviewing it.");break;}
             TerrainGrid grid{};GridRect rect{};const auto areaError=CheckProjectArea(project.plan,&grid,&rect);
             if(areaError!=ProjectAreaError::None) {SiteActionError(project.id,ProjectAreaMessage(areaError));break;}
-            if(!SamplePlan(&project.plan)) {SiteActionError(project.id,"Could not read the Site footprint. It remains paused for review.");break;}
-            double remainingWork=0;
-            if(!MeasureTerrainWork(project.plan,grid,rect,&remainingWork)||!std::isfinite(remainingWork)||remainingWork<0) {
+            if(sharedWriterUncertain){SiteActionError(project.id,"Earthworks writes withheld after a native Open/Close failure; no verified safe writer state in this session.");break;}
+            if(!NativeWriterIdentityValid()){SiteActionError(project.id,"Native terrain writer identity is unavailable. The Site remains paused for review.");break;}
+            double remainingWork=0;bool satisfied=false;
+            if(!MeasureTerrainWork(project.plan,grid,rect,&remainingWork,&satisfied)) {
                 SiteActionError(project.id,"Could not recalculate this Site's remaining work. It remains paused for review.");break;
             }
-            const double oldProgress=std::clamp(static_cast<double>(project.progress),0.0,1.0);
-            const double completedWork=project.totalWorkM3>1e-6
-                ?std::clamp(static_cast<double>(project.totalWorkM3)*oldProgress,0.0,1.0e12)
-                :std::clamp(remainingWork*oldProgress/std::max(1e-6,1.0-oldProgress),0.0,1.0e12);
-            if(remainingWork<=1e-6) {
-                project.totalWorkM3=static_cast<float>(completedWork);
-                project.progress=1.0f;
-                project.workRemainderM3=0;
-                project.needsReview=false;project.status=ProjectStatus::Completed;
+            InvalidateBoundary("review/resume without fresh isolated baseline");
+            slim::ResumeMeasured(project,remainingWork,satisfied);
+            if(satisfied) {
                 completedSiteId=project.id;
-                host->log("earthworks  site=%llu reviewed progress rebase old=%.5f completed=%.3f remaining=%.3f total=%.3f new=1.00000",
-                    static_cast<unsigned long long>(project.id),oldProgress,completedWork,remainingWork,completedWork);
-                ClearSiteActionError(project.id);Message("Footprint reviewed. The revised target is already satisfied; the Site is complete.");break;
+                ClearSiteActionError(project.id);Message("Footprint reviewed. The saved target is satisfied; the Site is complete.");break;
             }
-            const double recalculatedTotal=std::min(1.0e12,completedWork+remainingWork);
-            project.totalWorkM3=static_cast<float>(recalculatedTotal);
-            project.progress=recalculatedTotal>1e-6
-                ?static_cast<float>(std::clamp(completedWork/recalculatedTotal,0.0,0.999999)):0.0f;
-            project.workRemainderM3=static_cast<float>(std::min(static_cast<double>(project.workRemainderM3),remainingWork));
-            host->log("earthworks  site=%llu reviewed progress rebase old=%.5f completed=%.3f remaining=%.3f total=%.3f new=%.5f",
-                static_cast<unsigned long long>(project.id),oldProgress,completedWork,remainingWork,recalculatedTotal,
-                static_cast<double>(project.progress));
-            project.needsReview=false;project.status=ProjectStatus::Running;
-            lastSimulationHour=SimulationHourClock(current);
-            ClearSiteActionError(project.id);RefreshProjectStatus();Message("Footprint reviewed. Progress was recalculated and the Site resumed toward its saved target.");break;
+            EW_DEBUG_LOG("earthworks site=%llu review estimated progress=%.5f remaining=%.3f",static_cast<unsigned long long>(project.id),static_cast<double>(project.progress),remainingWork);
+            activatedThisFrame.push_back(project.id);
+            projectSchedulerDirty=true;
+            ClearSiteActionError(project.id);RefreshProjectStatus();Message("Footprint reviewed. Estimated progress was recalculated against the saved target; Site resumed.");break;
         }
         if(completedSiteId) {MoveCompletedSiteToProjectEnd(completedSiteId);RefreshProjectStatus();}
         break;
@@ -1506,7 +1901,7 @@ pick_done:
         RefreshProjectStatus();
         ++current.revision;
         Message("Facility names refreshed from the buildings.");
-        host->log("earthworks  manually refreshed facility names from native building instances");
+        EW_DEBUG_LOG("earthworks  manually refreshed facility names from native building instances");
         break;
     case Action::DismissFacilityWarning:
         facilityAssignmentWarningPending=false;
@@ -1559,7 +1954,7 @@ pick_done:
         Message(facilityAssignmentWarningPending
             ? "Removed unresolved facility assignments. Some unresolved links remain."
             : "Removed unresolved facility assignments from this save.");
-        host->log("earthworks  removed %zu unresolved facility assignment(s) from the active save",removed);
+        EW_DEBUG_LOG("earthworks  removed %zu unresolved facility assignment(s) from the active save",removed);
         break;
     }
     }
@@ -1567,6 +1962,7 @@ pick_done:
 void NotifyNativeTerrainEditImpl(float x,float z,float brushRadius) noexcept
 {
     if(!std::isfinite(x) || !std::isfinite(z) || !std::isfinite(brushRadius))return;
+    InvalidateBoundary("native terrain edit observed");
     for(auto& project:durableState.earthworks)if(project.status==ProjectStatus::Running||project.status==ProjectStatus::Waiting) {
         const float radius=std::clamp(std::abs(brushRadius),0.0f,1000.0f);
         bool overlaps=project.plan.Contains(x,z);
@@ -1589,17 +1985,33 @@ void NotifyNativeTerrainEditImpl(float x,float z,float brushRadius) noexcept
         }
     }
 }
+bool HandleTemporaryTerrainMissing(uint64_t id,ProjectAreaError areaError)
+{
+    constexpr char waitingForTerrain[]="Terrain temporarily unavailable. Waiting for the next regular work step.";
+    const auto error=siteActionErrors.find(id);
+    if(areaError==ProjectAreaError::TerrainMissing){
+        if(error==siteActionErrors.end()||error->second!=waitingForTerrain)SiteActionError(id,waitingForTerrain);
+        return true;
+    }
+    if(error!=siteActionErrors.end()&&error->second==waitingForTerrain)ClearSiteActionError(id);
+    return false;
+}
 void ExecuteProjectSlice(SavedEarthwork* project,double relativeRate,double elapsed)
 {
-    if(!project||relativeRate<=0||elapsed<=0)return;
+    if(!project||!std::isfinite(relativeRate)||!std::isfinite(elapsed)||relativeRate<=0||elapsed<=0)return;
+    if(sharedWriterUncertain)return;
     TerrainGrid grid{};GridRect rect{};const auto areaError=CheckProjectArea(project->plan,&grid,&rect);
-    if(areaError==ProjectAreaError::TerrainMissing)return;
+    if(HandleTemporaryTerrainMissing(project->id,areaError))return;
     if(areaError!=ProjectAreaError::None) {
         project->status=ProjectStatus::Paused;project->needsReview=false;project->allocatedRateUnits=0;project->allocatedMachines=0;project->allocatedWorkers=0;projectSchedulerDirty=true;RefreshProjectStatus();
         host->log("earthworks  project=%llu paused by area check: %s grid=%dx%d origin=(%.3f,%.3f) step=(%.3f,%.3f) plan=(%.3f,%.3f)..(%.3f,%.3f)",
             static_cast<unsigned long long>(project->id),ProjectAreaErrorText(areaError),grid.width,grid.depth,
             grid.originX,grid.originZ,grid.stepX,grid.stepZ,project->plan.a.x,project->plan.a.z,project->plan.b.x,project->plan.b.z);
         SiteActionError(project->id,ProjectAreaMessage(areaError));return;
+    }
+    if(!slim::PlanHeader(project->plan)||!slim::ValidGrid(grid,rect)){
+        slim::PauseSite(*project,true);projectSchedulerDirty=true;
+        SiteActionError(project->id,"Invalid required plan or grid. Site paused for review.");return;
     }
     void* terrain=TerrainObject();if(!terrain)return;
     const int count=rect.Count();
@@ -1612,11 +2024,12 @@ void ExecuteProjectSlice(SavedEarthwork* project,double relativeRate,double elap
     // conversion; the global speed multiplier scales it.
     const double currentRateAllowance=relativeRate*ConstructionSpeedMultiplier()
         *VolumePerRateUnitPerSimulationHour*std::min(elapsed,1.0);
+    if(!std::isfinite(currentRateAllowance)||!std::isfinite(threshold)||threshold<=0)return;
     const double maximumBufferedWork=currentRateAllowance+threshold;
     const double previousRemainder=std::max(0.0,static_cast<double>(project->workRemainderM3));
     const double pendingWork=previousRemainder+currentRateAllowance;
     if(pendingWork>maximumBufferedWork&&previousRemainder>maximumBufferedWork) {
-        host->log("earthworks  site=%llu trimmed stale work backlog %.3f -> %.3f m3 at current rate %.3f units",
+        EW_DEBUG_LOG("earthworks  site=%llu trimmed stale work backlog %.3f -> %.3f m3 at current rate %.3f units",
             static_cast<unsigned long long>(project->id),previousRemainder,maximumBufferedWork,relativeRate);
     }
     // Keep at most one current simulation slice plus the terrain precision
@@ -1628,25 +2041,28 @@ void ExecuteProjectSlice(SavedEarthwork* project,double relativeRate,double elap
     const double requestedStep=project->workRemainderM3/(cellArea*batch);
     const float step=static_cast<float>(std::min(requestedStep,maxStep));
     if(!std::isfinite(step) || step<=0)return;
-    if(!openHeightmap || !closeHeightmap || !raiseLower || !heightQuery) {
+    if(sharedWriterUncertain||!NativeWriterIdentityValid()) {
         host->log("earthworks  site=%llu paused for review: terrain writer unavailable open=%d close=%d edit=%d read=%d",
             static_cast<unsigned long long>(project->id),openHeightmap!=nullptr,closeHeightmap!=nullptr,
             raiseLower!=nullptr,heightQuery!=nullptr);
-        project->status=ProjectStatus::Paused;project->needsReview=true;project->allocatedRateUnits=0;project->allocatedMachines=0;project->allocatedWorkers=0;projectSchedulerDirty=true;RefreshProjectStatus();
+        slim::PauseSite(*project,true);projectSchedulerDirty=true;RefreshProjectStatus();
         SiteActionError(project->id,"Native terrain writer became unavailable. The Site paused for review.");return;
     }
     __try { openHeightmap(terrain); } __except(EXCEPTION_EXECUTE_HANDLER) {
+        sharedWriterUncertain=true;
         host->log("earthworks  site=%llu paused for review: opening terrain writer raised exception=0x%08lX",
             static_cast<unsigned long long>(project->id),GetExceptionCode());
-        project->status=ProjectStatus::Paused;project->needsReview=true;project->allocatedRateUnits=0;project->allocatedMachines=0;project->allocatedWorkers=0;projectSchedulerDirty=true;RefreshProjectStatus();SiteActionError(project->id,"Terrain writer failed to open. The Site paused for review.");return;
+        slim::PauseSite(*project,true);projectSchedulerDirty=true;RefreshProjectStatus();SiteActionError(project->id,"Terrain writer failed to open. The Site paused for review.");return;
     }
-    double usedVolume=0;int edited=0;bool failed=false;const char* failureStage="";Point failurePoint{};
+    double usedVolume=0,achievedVolume=0;int edited=0;bool failed=false;const char* failureStage="";Point failurePoint{};
     for(uint32_t scan=0;scan<static_cast<uint32_t>(count)&&edited<batch;++scan) {
         const uint32_t linear=(project->executionCursor++)%static_cast<uint32_t>(count);
         const int x=rect.x0+static_cast<int>(linear%static_cast<uint32_t>(rect.x1-rect.x0+1));
         const int z=rect.z0+static_cast<int>(linear/static_cast<uint32_t>(rect.x1-rect.x0+1));
         const auto point=grid.At(x,z);float currentHeight=0,targetHeight=0;
-        if(!project->plan.Contains(point.x,point.z)||!project->plan.BlendedTargetAt(point.x,point.z,std::min(grid.stepX,grid.stepZ),&targetHeight))continue;
+        const auto node=slim::Target(project->plan,grid,x,z,&targetHeight);
+        if(node==slim::Node::Outside)continue;
+        if(node==slim::Node::Invalid){failed=true;failureStage="invalid required target";failurePoint=point;break;}
         if(!ReadHeight(point.x,point.z,&currentHeight)) {failed=true;failureStage="read-before-edit";failurePoint=point;break;}
         const float difference=targetHeight-currentHeight;
         if(std::abs(difference)<=precision)continue;
@@ -1654,17 +2070,18 @@ void ExecuteProjectSlice(SavedEarthwork* project,double relativeRate,double elap
         if(!ApplyProjectVertex(terrain,grid,x,z,delta)) {failed=true;failureStage="apply-edit";failurePoint=point;break;}
         float afterHeight=0;
         if(!ReadHeight(point.x,point.z,&afterHeight)) {failed=true;failureStage="read-after-edit";failurePoint=point;break;}
+        if(!slim::ReadbackMovesToward(currentHeight,targetHeight,afterHeight,precision)){failed=true;failureStage="unexpected readback";failurePoint=point;break;}
         const double applied=std::abs(static_cast<double>(afterHeight-currentHeight));
-        usedVolume+=applied*cellArea;if(applied>0)++edited;
+        usedVolume+=applied*cellArea;achievedVolume+=slim::GeometryCredit(currentHeight,targetHeight,afterHeight)*cellArea;if(applied>0)++edited;
     }
     __try { closeHeightmap(terrain); } __except(EXCEPTION_EXECUTE_HANDLER) {
-        failed=true;failureStage="close-writer";
+        sharedWriterUncertain=true;failed=true;failureStage="close-writer";
     }
     if(failed) {
         host->log("earthworks  site=%llu paused for review: terrain operation=%s at (%.3f,%.3f)",
             static_cast<unsigned long long>(project->id),failureStage,failurePoint.x,failurePoint.z);
-        project->status=ProjectStatus::Paused;project->needsReview=true;project->allocatedRateUnits=0;project->allocatedMachines=0;project->allocatedWorkers=0;projectSchedulerDirty=true;RefreshProjectStatus();
-        SiteActionError(project->id,"Terrain edit/readback failed. The Site paused for review; inspect the area before resuming.");return;
+        slim::PauseSite(*project,true);projectSchedulerDirty=true;RefreshProjectStatus();
+        SiteActionError(project->id,sharedWriterUncertain?"Terrain writer failed to close. Earthworks writes withheld; no verified safe writer state in this session.":"Terrain edit/readback failed. The Site paused for review; inspect the area before resuming.");return;
     }
     project->workRemainderM3=static_cast<float>(std::max(0.0,static_cast<double>(project->workRemainderM3)-usedVolume));
     if(project->totalWorkM3<=1e-6) {
@@ -1672,35 +2089,31 @@ void ExecuteProjectSlice(SavedEarthwork* project,double relativeRate,double elap
         if(MeasureTerrainWork(project->plan,grid,rect,&remaining)&&remaining>1e-6) {
             const double fractionRemaining=std::max(1e-6,1.0-static_cast<double>(project->progress));
             project->totalWorkM3=static_cast<float>(std::min(1.0e12,remaining/fractionRemaining));
-            host->log("earthworks  site=%llu initialized legacy progress denominator=%.3f m3",
+            EW_DEBUG_LOG("earthworks  site=%llu initialized legacy progress denominator=%.3f m3",
                 static_cast<unsigned long long>(project->id),project->totalWorkM3);
         }
     }
     const double total=project->totalWorkM3;
-    if(total>0)project->progress=std::clamp(project->progress+static_cast<float>(usedVolume/total),0.0f,1.0f);
+    if(total>0)project->progress=slim::IncompleteProgress(project->progress+static_cast<float>(achievedVolume/total));
     const auto now=GetTickCount64();
+    auto& lastCompletionCheck=lastCompletionChecks[project->id];
     if(now-lastCompletionCheck>=500) {
-        lastCompletionCheck=now;bool complete=true;
-        for(int z=rect.z0;z<=rect.z1 && complete;++z)for(int x=rect.x0;x<=rect.x1;++x) {
-            const auto point=grid.At(x,z);float value=0,targetHeight=0;
-            if(!project->plan.Contains(point.x,point.z)||!project->plan.BlendedTargetAt(point.x,point.z,std::min(grid.stepX,grid.stepZ),&targetHeight))continue;
-            if(!ReadHeight(point.x,point.z,&value) || std::abs(targetHeight-value)>precision*1.1) {complete=false;break;}
+        lastCompletionCheck=now;
+        const auto completion=slim::CheckComplete(project->plan,grid,rect,precision*1.1,ReadHeight);
+        if(completion==slim::Completion::Invalid) {
+            slim::PauseSite(*project,true);projectSchedulerDirty=true;
+            SiteActionError(project->id,"Cannot validate all required terrain targets. Site paused for review.");return;
         }
-        if(complete) {project->progress=1;project->status=ProjectStatus::Completed;project->allocatedRateUnits=0;project->allocatedMachines=0;project->allocatedWorkers=0;projectSchedulerDirty=true;Message("Earthworks Site completed.");}
+        if(completion==slim::Completion::Satisfied) {project->progress=1;project->status=ProjectStatus::Completed;project->allocatedRateUnits=0;project->allocatedMachines=0;project->allocatedWorkers=0;projectSchedulerDirty=true;Message("Earthworks Site completed.");}
         else if(edited)current.projectProgress=project->progress;
     } else if(edited)current.projectProgress=project->progress;
 }
 void TickProjectRunner()
 {
     if(!current.ready)return;
+    if(sharedWriterUncertain){lastSimulationHour=SimulationHourClock(current);return;}
     const double clockHour=SimulationHourClock(current);
-    double simulationElapsed=0;
-    if(lastSimulationHour<0)lastSimulationHour=clockHour;
-    else {
-        const double elapsed=clockHour-lastSimulationHour;
-        lastSimulationHour=clockHour;
-        if(std::isfinite(elapsed)&&elapsed>0)simulationElapsed=std::min(elapsed,1.0);
-    }
+    const double simulationElapsed=productive::AdvanceClock(lastSimulationHour,clockHour);
     // Rebalance after scheduling changes even when the simulation is paused.
     // Terrain work itself remains tied to positive simulation time.
     if(simulationElapsed<=0&&!projectSchedulerDirty)return;
@@ -1754,7 +2167,7 @@ void TickProjectRunner()
                 newlyWaiting|=job->status!=ProjectStatus::Waiting||job->needsReview;
                 job->status=ProjectStatus::Waiting;job->needsReview=false;schedulerStateChanged=true;
             }
-            host->log("earthworks  project=%llu waiting: facility=%u reading unavailable building=%d parked=%d vehicles=%d; terrain review not required",
+            EW_DEBUG_LOG("earthworks  project=%llu waiting: facility=%u reading unavailable building=%d parked=%d vehicles=%d; terrain review not required",
                 static_cast<unsigned long long>(first.projectId),failedFacilityId,failedFacility.buildingValid,
                 failedFacility.parkedValid,failedFacility.vehiclesValid);
             if(newlyWaiting)for(auto* job:jobs)
@@ -1790,7 +2203,7 @@ void TickProjectRunner()
             const auto next=allocation.rate>0?ProjectStatus::Running:ProjectStatus::Waiting;
             if(job->status!=next) {
                 job->status=next;schedulerStateChanged=true;
-                host->log("earthworks  site=%llu scheduler state=%s project=%llu facilities=%zu rate=%.3f",
+                EW_DEBUG_LOG("earthworks  site=%llu scheduler state=%s project=%llu facilities=%zu rate=%.3f",
                     static_cast<unsigned long long>(job->id),next==ProjectStatus::Running?"running":"waiting",
                     static_cast<unsigned long long>(job->projectId),namedProject->facilityIds.size(),allocation.rate);
             }
@@ -1801,11 +2214,16 @@ void TickProjectRunner()
     std::vector<uint64_t> completedSiteIds;
     for(const auto& allocation:allocations)if(simulationElapsed>0&&allocation.project&&allocation.project->status==ProjectStatus::Running&&allocation.rate>0) {
         const auto before=allocation.project->status;
-        ExecuteProjectSlice(allocation.project,allocation.rate,simulationElapsed);
+        ExecuteProjectSlice(allocation.project,allocation.rate,productive::SiteElapsed(activatedThisFrame,allocation.project->id,simulationElapsed));
         if(before!=allocation.project->status) {
             changed=true;
             if(allocation.project->status==ProjectStatus::Completed)completedSiteIds.push_back(allocation.project->id);
         }
+        if(sharedWriterUncertain)break;
+    }
+    if(sharedWriterUncertain)for(auto& site:durableState.earthworks)if(site.status==ProjectStatus::Running||site.status==ProjectStatus::Waiting){
+        slim::PauseSite(site,false);
+        SiteActionError(site.id,"Native writer state uncertain after Open/Close failure. Earthworks writes withheld.");changed=true;
     }
     for(const auto siteId:completedSiteIds)MoveCompletedSiteToProjectEnd(siteId);
     if(changed||schedulerStateChanged||!allocations.empty()||projectSchedulerDirty)RefreshProjectStatus();
@@ -1827,27 +2245,56 @@ void Tick()
     if (!wasReady && current.ready) {
         if(loadMessagePending) loadMessagePending=false;
         else current.message[0]=0;
-        host->log("earthworks  world ready generation=%llu date=%d/%d cursor=(%.2f,%.2f,%.2f)",
+        EW_DEBUG_LOG("earthworks  world ready generation=%llu date=%d/%d cursor=(%.2f,%.2f,%.2f)",
             current.generation,current.day,current.year,current.cursor.x,current.cursor.y,current.cursor.z);
     }
+    activatedThisFrame.clear();
     std::deque<Command> pending;
     { std::lock_guard<std::mutex> lock(dataMutex); pending.swap(commands); }
     for (const auto& command:pending) {
-        const Plan before=current.plan;
+        const auto before=BoundaryDebugEnabled()?std::optional<Plan>(current.plan):std::nullopt;
+        const auto historyBefore=HistorySite();
+        siteEditHistory.Sync(historyBefore.context);
+        std::optional<site_edit_history::Geometry> previousGeometry;
+        if(historyBefore.plan)previousGeometry=site_edit_history::Capture(*historyBefore.plan,selectedSitePointIndex,selectedSitePointsMask);
         Process(command);
-        if (before.complete && command.action<=Action::ReviewResumeProject) {
-            Plan check=before;
+        const auto historyAfter=HistorySite();
+        siteEditHistory.Sync(historyAfter.context);
+        if(previousGeometry&&historyBefore.context&&historyAfter.context&&historyAfter.plan
+            &&*historyBefore.context==*historyAfter.context
+            &&command.action!=Action::UndoSiteGeometry&&command.action!=Action::RedoSiteGeometry) {
+            const auto nextGeometry=site_edit_history::Capture(*historyAfter.plan,selectedSitePointIndex,selectedSitePointsMask);
+            if(!site_edit_history::Same(*previousGeometry,nextGeometry)) {
+                siteEditHistory.Record(*previousGeometry,nextGeometry);
+                EW_DEBUG_LOG("earthworks  site history recorded site=%llu action=%d points=%u",static_cast<unsigned long long>(historyAfter.context->site),
+                    static_cast<int>(command.action),static_cast<unsigned>(nextGeometry.count));
+            }
+        }
+        if (before && before->complete && (command.action<=Action::ReviewResumeProject||command.action==Action::SetPrecisionSlope
+            ||command.action==Action::UndoSiteGeometry||command.action==Action::RedoSiteGeometry||command.action==Action::SetUniformRamp
+            ||command.action==Action::SetRectangleDimensions||command.action==Action::RotateSiteShape)) {
+            optional_debug::Run(true,[&](){
+            Plan check=*before;
             if (SamplePlan(&check)) {
                 float difference=0;
-                for(size_t i=0;i<check.ground.size();++i) difference=std::max(difference,std::abs(check.ground[i]-before.ground[i]));
+                for(size_t i=0;i<check.ground.size();++i) difference=std::max(difference,std::abs(check.ground[i]-before->ground[i]));
                 host->log("earthworks  terrain readback: samples=%d maxDelta=%.6f after action=%d",GridSide*GridSide,difference,static_cast<int>(command.action));
-                if (difference>TerrainReadbackToleranceMeters) Message("Ground changed since selection. Select the area again to refresh this preview.");
-            } else Message("Ground readback unavailable. Select the area again before relying on this preview.");
+            } else host->log("earthworks optional terrain readback unavailable after action=%d",static_cast<int>(command.action));
+            });
         }
     }
     current.canUndo = history.CanUndo(); current.canRedo = history.CanRedo();
     if(current.ready)TickWorkforce();
     if(current.ready&&!facilityIdentityCheckAfterLoad)TickProjectRunner();
+    if(current.ready&&BoundaryDebugEnabled()&&boundaryObserver.Site()){
+        const auto id=boundaryObserver.Site();const auto* monitored=FindProject(id);
+        const bool anotherActive=std::any_of(durableState.earthworks.begin(),durableState.earthworks.end(),[&](const SavedEarthwork& other){return other.id!=id&&(other.status==ProjectStatus::Running||other.status==ProjectStatus::Waiting);});
+        if(!monitored||anotherActive||(monitored->status!=ProjectStatus::Running&&monitored->status!=ProjectStatus::Waiting&&monitored->status!=ProjectStatus::Completed))InvalidateBoundary("Site missing, interrupted or another Site active");
+        else ObserveBoundary(id,monitored->status==ProjectStatus::Completed);
+    }
+    siteEditHistory.Sync(HistorySite().context);
+    current.canApplyUniformRamp=HistorySite().context.has_value();
+    current.canUndoSiteGeometry=siteEditHistory.CanUndo();current.canRedoSiteGeometry=siteEditHistory.CanRedo();
     UpdateEditorLiveVolumes();
     const auto facilityNow=GetTickCount64();
     if(current.projectQueued && current.projectFacilityId && facilityNow-lastFacilityRefresh>=500) {
@@ -1879,10 +2326,10 @@ void HookedNativeSave(void* world)
     durableState.draft=current.plan;
     switch (SaveDurableState(host,world,durableState)) {
     case StateSaveResult::Saved:
-        host->log("earthworks  durable state saved after native save completion");
+        EW_DEBUG_LOG("earthworks  durable state saved after native save completion");
         break;
     case StateSaveResult::SkippedExitSnapshot:
-        host->log("earthworks  skipped companion save for the game's exit snapshot (saved_last)");
+        EW_DEBUG_LOG("earthworks  skipped companion save for the game's exit snapshot (saved_last)");
         break;
     case StateSaveResult::Failed:
         host->log("earthworks  failed to save durable state after native save completion");
@@ -1899,7 +2346,7 @@ void HookedLoad()
         RestoreDurableState(std::move(loaded.state));
         Message("Restored saved Earthworks drafts and projects.");
         loadMessagePending=true;
-        host->log("earthworks  companion state restored after terrain fingerprint matched");
+        EW_DEBUG_LOG("earthworks  companion state restored after terrain fingerprint matched");
     } else if(loadResult==StateLoadResult::TerrainMismatch) {
         pendingTerrainState=std::move(loaded);
         host->log("earthworks  companion terrain mismatch; waiting for player choice");
@@ -1908,9 +2355,8 @@ void HookedLoad()
         loadMessagePending=true;
         host->log("earthworks  companion refused (corrupt data); loaded save remains unchanged");
     } else {
-        host->log(loadResult==StateLoadResult::Missing
-            ? "earthworks  no companion state in this save"
-            : "earthworks  companion state unavailable; loaded save remains unchanged");
+        if(loadResult==StateLoadResult::Missing)EW_DEBUG_LOG("earthworks  no companion state in this save");
+        else host->log("earthworks  companion state unavailable; loaded save remains unchanged");
     }
 }
 void HookedConstructionAssign(void* world,void* office,void* construction,float amount,bool first,bool second)
@@ -1927,7 +2373,7 @@ unsigned char HookedVehicleSlot(void* world,void* building,void* type,uintptr_t 
             if(slot)*slot=-1;
             if(std::strcmp(lastRejected,rejected)!=0) {
                 strcpy_s(lastRejected,rejected);
-                host->log("earthworks  rejected vehicle type for dedicated station: %s",rejected);
+                EW_DEBUG_LOG("earthworks  rejected vehicle type for dedicated station: %s",rejected);
             }
             return 0;
         }
@@ -2096,10 +2542,11 @@ const Snapshot& ReadSnapshot()
     if (!available) { out.ready=false; out.cursorValid=false; out.cameraValid=false; }
     return out;
 }
-void Enqueue(Command command)
+bool Enqueue(Command command)
 {
     std::lock_guard<std::mutex> lock(dataMutex);
-    if (commands.size()<64) commands.push_back(command);
+    if(commands.size()>=64)return false;
+    commands.push_back(std::move(command));return true;
 }
 bool InstallRuntime()
 {

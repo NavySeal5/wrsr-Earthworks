@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstdint>
 #include <vector>
+#include <memory>
 
 namespace ew {
 struct Point { float x = 0, y = 0, z = 0; };
@@ -22,6 +23,7 @@ struct SiteOutline {
     uint8_t pointCount = 0;
     bool Contains(float x,float z) const;
 };
+namespace custom_slopes { struct Profile; }
 struct Plan {
     bool first = false, complete = false;
     // a/b/target are retained for legacy-state decoding and diagnostics.
@@ -33,6 +35,9 @@ struct Plan {
     std::array<std::array<unsigned,3>, MaxSitePoints-2> triangles{};
     uint8_t triangleCount = 0;
     std::array<float, GridSide * GridSide> ground{};
+    // D1: immutable derived profile, set only by the custom ramp builder.
+    // No native pointers. Ordinary plans leave this empty.
+    std::shared_ptr<const custom_slopes::Profile> customSlopes;
     float MinX() const;
     float MaxX() const;
     float MinZ() const;

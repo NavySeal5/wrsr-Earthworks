@@ -1,0 +1,17 @@
+{
+  "format": "earthworks-blueprint",
+  "version": 1,
+  "kind": "site",
+  "name": "Site-5-test",
+  "description": "test",
+  "reference": [-7253.8759765625, 63.799362182617188, -2395.343994140625],
+  "referenceHeightOffset": 0,
+  "sites": [
+    {"name": "Site-5", "safeAngles": 0, "points": [
+      [0, 0, 0],
+      [-74.05615234375, 0, 0],
+      [-74.05615234375, 0, 134.249755859375],
+      [0, 0, 134.249755859375]
+    ], "sideGrades": [0, 0, 0, 0]}
+  ]
+}

@@ -1,0 +1,22 @@
+[
+  {
+    "key": "dimensions.orientation.help",
+    "source_file": "src/ui/overlay.cpp",
+    "source_line": 1976,
+    "source_label": "Heading (degrees)",
+    "icon_id_proposed": "##DimensionsOrientationHelp",
+    "de": "Legt die absolute Ausrichtung der Planungsfläche im Koordinatensystem der Karte fest.\n\nBeispiel: Beträgt die aktuelle Ausrichtung 30° und du gibst 45° ein, wird die Fläche um 15° gedreht. Die neue Ausrichtung beträgt 45°.\n\nIm Gegensatz zum Drehwinkel gibst du hier den gewünschten Endwinkel an.",
+    "en": "Sets the absolute orientation of the Site in the map coordinate system.\n\nExample: If the current orientation is 30° and you enter 45°, the Site rotates by 15°. Its new orientation is 45°.\n\nUnlike the rotation angle, this specifies the desired final angle.",
+    "ru": "Задаёт абсолютную ориентацию участка в системе координат карты.\n\nПример: если текущая ориентация составляет 30°, а вы вводите 45°, участок поворачивается на 15°. Новая ориентация составляет 45°.\n\nВ отличие от угла поворота, здесь задаётся конечный угол."
+  },
+  {
+    "key": "dimensions.rotation.help",
+    "source_file": "src/ui/overlay.cpp",
+    "source_line": 1979,
+    "source_label": "Rotation change (degrees)",
+    "icon_id_proposed": "##DimensionsRotationHelp",
+    "de": "Dreht die Planungsfläche relativ zu ihrer aktuellen Ausrichtung um den eingegebenen Winkel.\n\nBeispiel: Beträgt die aktuelle Ausrichtung 30° und du gibst 45° ein, wird die Fläche um weitere 45° gedreht. Die neue Ausrichtung beträgt 75°.\n\nPositive und negative Werte ermöglichen eine Drehung in beide Richtungen.",
+    "en": "Rotates the Site by the specified angle relative to its current orientation.\n\nExample: If the current orientation is 30° and you enter 45°, the Site rotates by an additional 45°. Its new orientation is 75°.\n\nPositive and negative values allow rotation in either direction.",
+    "ru": "Поворачивает участок на заданный угол относительно его текущей ориентации.\n\nПример: если текущая ориентация составляет 30°, а вы вводите 45°, участок дополнительно поворачивается на 45°. Новая ориентация составляет 75°.\n\nПоложительные и отрицательные значения позволяют поворачивать участок в обе стороны."
+  }
+]

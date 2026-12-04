@@ -1,0 +1,107 @@
+[
+  {
+    "size": "Small",
+    "script": "scripts/Stage-EarthworksBuilding.ps1",
+    "id": "9100000012",
+    "asset": "EarthworksFacility",
+    "original_name": "Earthworks Facility (Small)",
+    "original_description": "`$ITEM_DESC \"Stage 12 vehicle-only Earthworks facility prototype. Two road-depot bays. Decorative tank only; fuel storage is not configured.\"",
+    "anchors": {
+      "name": [
+        12
+      ],
+      "building_name": [
+        147
+      ],
+      "workshop_name": [
+        271
+      ],
+      "workshop_description": [
+        272
+      ]
+    },
+    "name": {
+      "de": "Earthworks-Betriebshof (Klein)",
+      "en": "Earthworks Facility (Small)",
+      "ru": "База Earthworks (малая)"
+    },
+    "description": {
+      "de": "Betriebshof für Erdbaumaschinen mit 4 Fahrzeugstellplätzen in 2 überdachten Buchten und einer separaten Fahrzeugstation. Der Tank ist dekorativ; keine Kraftstofflagerung.",
+      "en": "Earthworks Facility for earthmoving machinery with 4 parking spaces in 2 covered bays and one separate vehicle station. The tank is decorative; no fuel storage.",
+      "ru": "База землеройной техники с 4 местами для машин под навесами (2 секции) и одной отдельной площадкой обслуживания машин. Резервуар декоративный; хранение топлива не предусмотрено."
+    },
+    "status": "R8.5B Fix2 approved names; native German name confirmed in Fix1. Revised names and remaining native language acceptance pending.",
+    "parking_slots": 4,
+    "vehicle_stations": 1
+  },
+  {
+    "size": "Medium",
+    "script": "scripts/Stage-EarthworksBuilding-Medium.ps1",
+    "id": "9100000013",
+    "asset": "EarthworksFacilityMedium",
+    "original_name": "Earthworks Facility (Medium)",
+    "original_description": "`$ITEM_DESC \"Stage 12 vehicle-only Earthworks facility prototype. Four road-depot bays. Decorative tank only; fuel storage is not configured.\"",
+    "anchors": {
+      "name": [
+        12
+      ],
+      "building_name": [
+        147
+      ],
+      "workshop_name": [
+        270
+      ],
+      "workshop_description": [
+        271
+      ]
+    },
+    "name": {
+      "de": "Earthworks-Betriebshof (Mittel)",
+      "en": "Earthworks Facility (Medium)",
+      "ru": "База Earthworks (средняя)"
+    },
+    "description": {
+      "de": "Betriebshof für Erdbaumaschinen mit 8 Fahrzeugstellplätzen in 4 überdachten Buchten und einer separaten Fahrzeugstation. Der Tank ist dekorativ; keine Kraftstofflagerung.",
+      "en": "Earthworks Facility for earthmoving machinery with 8 parking spaces in 4 covered bays and one separate vehicle station. The tank is decorative; no fuel storage.",
+      "ru": "База землеройной техники с 8 местами для машин под навесами (4 секции) и одной отдельной площадкой обслуживания машин. Резервуар декоративный; хранение топлива не предусмотрено."
+    },
+    "status": "R8.5B Fix2 approved names; native German name confirmed in Fix1. Revised names and remaining native language acceptance pending.",
+    "parking_slots": 8,
+    "vehicle_stations": 1
+  },
+  {
+    "size": "Large",
+    "script": "scripts/Stage-EarthworksBuilding-Large.ps1",
+    "id": "9100000014",
+    "asset": "EarthworksFacilityLarge",
+    "original_name": "Earthworks Facility (Large)",
+    "original_description": "`$ITEM_DESC \"Stage 12 large vehicle-only Earthworks facility prototype. Twenty independent stalls, two loading stations. No fuel storage is configured.\"",
+    "anchors": {
+      "name": [
+        12
+      ],
+      "building_name": [
+        145
+      ],
+      "workshop_name": [
+        266
+      ],
+      "workshop_description": [
+        267
+      ]
+    },
+    "name": {
+      "de": "Earthworks-Betriebshof (Groß)",
+      "en": "Earthworks Facility (Large)",
+      "ru": "База Earthworks (большая)"
+    },
+    "description": {
+      "de": "Betriebshof für Erdbaumaschinen mit 20 separaten Fahrzeugstellplätzen und zwei Be- und Entladestationen. Keine Kraftstofflagerung.",
+      "en": "Earthworks Facility for earthmoving machinery with 20 independent parking spaces and two loading and unloading stations. No fuel storage.",
+      "ru": "База землеройной техники с 20 отдельными местами для машин и двумя площадками погрузки и разгрузки. Хранение топлива не предусмотрено."
+    },
+    "status": "R8.5B Fix2 approved names; native German name confirmed in Fix1. Revised names and remaining native language acceptance pending.",
+    "parking_slots": 20,
+    "vehicle_stations": 2
+  }
+]
