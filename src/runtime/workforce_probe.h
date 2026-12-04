@@ -12,6 +12,7 @@ struct BuildingReading {
     Point position{};
     float distance=0;
     bool earthworksFacility=false;
+    bool generatedDisplayName=false; // displayName holds the city only in this case.
     char assetName[64]{};
     char displayName[257]{};
 };

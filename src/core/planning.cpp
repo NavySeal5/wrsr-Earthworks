@@ -1,4 +1,5 @@
 #include "planning.h"
+#include "custom_side_slopes.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -144,6 +145,7 @@ bool Plan::TargetAt(float x,float z,float* out) const
 {
     if(!out)return false;
     if(pointCount<3){*out=target;return std::isfinite(target);}
+    if(customSlopes)return Contains(x,z)&&custom_slopes::TargetAt(*customSlopes,{x,z},out,*this);
     const Point query{x,0,z};
     for(unsigned i=0;i<triangleCount;++i) {
         const auto& t=triangles[i];
@@ -171,6 +173,7 @@ bool Plan::BlendedTargetAt(float x,float z,float blendWidth,float* out) const
     if(pointCount<3||!std::isfinite(blendWidth)||blendWidth<=0||!Contains(x,z))return true;
     double nearestSquared=std::numeric_limits<double>::infinity();
     for(unsigned i=0;i<pointCount;++i) {
+        if(customSlopes&&custom_slopes::Selected(*customSlopes,i))continue;
         const auto& edgeStart=points[i];const auto& edgeEnd=points[(i+1)%pointCount];
         const double dx=static_cast<double>(edgeEnd.x)-edgeStart.x,dz=static_cast<double>(edgeEnd.z)-edgeStart.z;
         const double lengthSquared=dx*dx+dz*dz;
@@ -178,6 +181,7 @@ bool Plan::BlendedTargetAt(float x,float z,float blendWidth,float* out) const
         const double ex=static_cast<double>(x)-(edgeStart.x+t*dx),ez=static_cast<double>(z)-(edgeStart.z+t*dz);
         nearestSquared=std::min(nearestSquared,ex*ex+ez*ez);
     }
+    if(customSlopes&&!std::isfinite(nearestSquared))return true; // all edges use a custom slope
     float original=0;
     if(!GroundAt(x,z,&original))return false;
     const float distance=static_cast<float>(std::sqrt(nearestSquared));
@@ -217,6 +221,7 @@ bool ValidFootprint(const Plan& p)
 double MaximumSurfaceGrade(const Plan& p)
 {
     if(p.pointCount<3||!ValidFootprint(p))return 0.0;
+    if(p.customSlopes)return custom_slopes::MaxGrade(*p.customSlopes);
     double maximum=0.0;
     for(unsigned i=0;i<p.triangleCount;++i) {
         const auto& tri=p.triangles[i];

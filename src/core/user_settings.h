@@ -1,9 +1,13 @@
 #pragma once
+#include "ui_layout.h"
 
 namespace ew {
 
 void LoadGlobalSettings();
 void SaveGlobalSettings();
+ui_layout::Layout GetUiLayout() noexcept;
+void SetUiLayout(const ui_layout::Layout& layout);
+bool BoundaryDebugEnabled() noexcept;
 struct LauncherPosition { int x = -1, y = -1; };
 LauncherPosition GetLauncherPosition() noexcept;
 void SetLauncherPosition(LauncherPosition position) noexcept;

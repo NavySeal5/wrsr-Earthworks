@@ -25,5 +25,12 @@
     "repository": "https://github.com/E3418/RepublicMP.git",
     "commit": "630775724abd5e3346eb59f9c66e2873128d74a4",
     "usage": "Native binding reference (GPL-3.0-only) and bundled Dear ImGui (MIT)"
+  },
+  "imgui": {
+    "repository": "https://github.com/ocornut/imgui.git",
+    "tag": "v1.92.8",
+    "commit": "8936b58fe26e8c3da834b8f60b06511d537b4c63",
+    "version": "1.92.8",
+    "usage": "Upstream same-version build substitute; original RepublicMP vendored source unavailable; byte equivalence unverified."
   }
 }

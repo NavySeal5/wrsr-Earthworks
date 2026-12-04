@@ -1,14 +1,16 @@
 # Earthworks documentation index
 
+For the current release documentation use the player README, compatibility notes, known issues, change log and repository README below. Earlier plans, test checklists and stage reviews are historical records; their version and acceptance statements do not describe the current release.
+
 ## Player information
 
-- [Install the release candidate](PLAYER_INSTALLATION.md)
+- [Player README (DE/EN/RU)](PLAYER_INSTALLATION.md)
 - [Change log](../CHANGELOG.md)
 - [Compatibility](../COMPATIBILITY.md)
 - [WRSR 1.2.0.9 compatibility review](COMPATIBILITY_TESTING.md)
 - [Terrain mismatch review](TERRAIN_MISMATCH_TESTING.md)
-- [Known issues and limits](../KNOWN_ISSUES.md)
-- [Release readiness checklist](RELEASE_READINESS.md)
+- [Known issues](../KNOWN_ISSUES.md)
+- [Historical release readiness checklist](RELEASE_READINESS.md)
 
 ## Development and decisions
 
@@ -19,7 +21,7 @@
 - [Code structure](CODE_STRUCTURE.md)
 - [Third-party notices](../THIRD_PARTY_NOTICES.md)
 
-## Current user-run checklists
+## Historical user-run checklists
 
 - [Stage 12 facility plan](STAGE12_PLAN.md)
 - [Medium facility check](STAGE12_MEDIUM_TESTING.md)

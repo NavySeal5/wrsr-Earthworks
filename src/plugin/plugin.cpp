@@ -3,6 +3,7 @@
 #include "tesmio_api.h"
 #include "earthworks_version.h"
 #include "../runtime/runtime.h"
+#include "../runtime/native_building_language.h"
 #include "../core/user_settings.h"
 
 namespace {
@@ -62,8 +63,13 @@ extern "C" __declspec(dllexport) int TsmPluginStart(void)
     }
     ew::host = g_host;
     ew::LoadGlobalSettings();
+    if (ew::InstallNativeBuildingLanguage(g_host)) {
+        g_host->log("earthworks  native building language candidate hooks installed");
+    } else {
+        g_host->log("earthworks  native building language unavailable; English registration retained");
+    }
 #if defined(EARTHWORKS_TRACE_FAULT)
-    AddVectoredExceptionHandler(0,TraceFault);
+    if(ew::BoundaryDebugEnabled())AddVectoredExceptionHandler(0,TraceFault);
 #endif
     if (ew::InstallRuntime()) {
         ew::StartOverlay();

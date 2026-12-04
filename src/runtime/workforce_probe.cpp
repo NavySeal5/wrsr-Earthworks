@@ -8,6 +8,9 @@
 #include "workforce_probe.h"
 #include "vehicle_filter.h"
 #include "../core/productivity.h"
+#include "../core/generated_building_name.h"
+#include "../core/user_settings.h"
+#include "../core/optional_debug.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -65,26 +68,6 @@ bool IsEarthworksAsset(const char* assetName)
         std::strcmp(objectName,"EarthworksDevelopmentFacilityMedium")==0 ||
         std::strcmp(objectName,"EarthworksDevelopmentFacilityLarge")==0;
 }
-const char* EarthworksDisplayName(const char* assetName)
-{
-    if(!assetName)return "Earthworks Facility";
-    const char* objectName=std::strrchr(assetName,'/');
-    objectName=objectName?objectName+1:assetName;
-    if(std::strcmp(objectName,"EarthworksFacilityLarge")==0 ||
-        std::strcmp(objectName,"EarthworksDevelopmentFacilityLarge")==0)return "Facility (Large)";
-    if(std::strcmp(objectName,"EarthworksFacilityMedium")==0 ||
-        std::strcmp(objectName,"EarthworksDevelopmentFacilityMedium")==0)return "Facility (Medium)";
-    return "Facility (Small)";
-}
-bool IsGeneratedBuildingName(const char* name,unsigned id)
-{
-    if(!name||!name[0])return true;
-    char generated[48]{};
-    sprintf_s(generated,"Building %u",id);
-    if(std::strcmp(name,generated)==0)return true;
-    sprintf_s(generated,"Building #%u",id);
-    return std::strcmp(name,generated)==0;
-}
 bool ReadUtf16(Address address,unsigned maxChars,char* out,size_t outSize)
 {
     if(!out||!outSize)return false;
@@ -122,19 +105,13 @@ bool DescribeBuilding(Address address,unsigned slot,BuildingReading* out)
         // Unrenamed instances can carry the generic "Building ##" string in
         // this field. Treat that as empty so the assignment list gets the
         // useful city + configured facility-name fallback instead.
-        if(IsGeneratedBuildingName(out->displayName,out->id)) {
-            const char* facilityName=EarthworksDisplayName(out->assetName);
+        if(IsGeneratedBuildingName(out->displayName)) {
+            out->generatedDisplayName=true;
             Address city=0;
             char cityName[257]{};
-            if(Read(address+0x108,&city)&&city&&ReadUtf16(city+0x10,64,cityName,sizeof(cityName))&&cityName[0]) {
-                size_t used=std::min(std::strlen(cityName),sizeof(out->displayName)-1);
-                std::memcpy(out->displayName,cityName,used);
-                if(used+1<sizeof(out->displayName))out->displayName[used++]=' ';
-                const size_t suffix=std::min(std::strlen(facilityName),sizeof(out->displayName)-used-1);
-                std::memcpy(out->displayName+used,facilityName,suffix);
-                out->displayName[used+suffix]=0;
-            } else
-                strncpy_s(out->displayName,facilityName,_TRUNCATE);
+            if(Read(address+0x108,&city)&&city&&ReadUtf16(city+0x10,64,cityName,sizeof(cityName))&&cityName[0])
+                strncpy_s(out->displayName,cityName,_TRUNCATE);
+            else out->displayName[0]=0;
         }
     }
     return true;
@@ -145,7 +122,7 @@ bool Resolve(const Identity& identity,Address* address)
     return PointerList(World()+WorldBuildingsOffset,262144,&buildings) && Element(buildings,identity.slot,address)
         && *address && *address==identity.address && Read(*address,&id) && id==identity.id;
 }
-bool Vehicle(Address address,Address building,const Address* parked,unsigned parkedCount,Point origin,VehicleReading* out,Address* typeAddressOut=nullptr)
+bool Vehicle(Address address,Address building,const Address* parked,unsigned parkedCount,Point origin,VehicleReading* out,bool observe,Address* typeAddressOut=nullptr)
 {
     Address type=0,home=0,assigned=0;
     if(!Read(address+4,&out->id) || !Read(address+VehicleTypeOffset,&type) || !type ||
@@ -155,7 +132,7 @@ bool Vehicle(Address address,Address building,const Address* parked,unsigned par
     out->groundworksMachine=IsGroundworksMachineType(reinterpret_cast<void*>(type));
     out->home=home==building;out->assigned=assigned==building;
     out->parked=std::binary_search(parked,parked+parkedCount,address);
-    if(out->groundworksMachine) {
+    if(observe&&out->groundworksMachine) {
         // Pinned RepublicMP determinism/office_guard.cpp reads these fields
         // when filtering native mechanism candidates. They are observations,
         // not a reservation or a complete Earthworks availability predicate.
@@ -175,9 +152,11 @@ bool Vehicle(Address address,Address building,const Address* parked,unsigned par
         char c=0;if(!Read(type+0x200+i,&c)) return false;
         if(c==0) break;out->type[i]=(c>=32 && c<=126)?c:'?';
     }
-    Point position;
-    out->positionValid=Position(address+0xDE0,&position);
-    if(out->positionValid)out->distance=Distance(position,origin);
+    if(observe){
+        Point position;
+        out->positionValid=Position(address+0xDE0,&position);
+        if(out->positionValid)out->distance=Distance(position,origin);
+    }
     return true;
 }
 bool ReadConfiguredMachineLevels(const char* typeName,float* bulldozer,bool* hasBulldozer,
@@ -297,18 +276,19 @@ bool SampleIdentity(const Identity& identity,WorkforceView* output)
     next.vehiclesValid=PointerList(World()+WorldVehiclesOffset,65536,&vehicles);
     std::array<RawDiagnosticVehicle,WorkforceRows> nextRawDiagnosticVehicles{};
     unsigned nextRawDiagnosticVehicleCount=0;
+    const bool observe=output==&view&&BoundaryDebugEnabled();
     if(next.vehiclesValid)for(unsigned i=0;i<vehicles.count;++i) {
         Address address=0;
         if(!Element(vehicles,i,&address)){next.vehiclesValid=false;break;}
         if(!address)continue;
         VehicleReading row;
         Address typeAddress=0;
-        if(!Vehicle(address,building,parkedAddresses.data(),next.parkedValid?parked.count:0,next.building.position,&row,&typeAddress)) {++next.unreadableVehicles;continue;}
+        if(!Vehicle(address,building,parkedAddresses.data(),next.parkedValid?parked.count:0,next.building.position,&row,observe,observe?&typeAddress:nullptr)) {++next.unreadableVehicles;continue;}
         if(!row.home && !row.assigned && !row.parked)continue;
         next.homeCount+=row.home?1u:0u;next.assignedCount+=row.assigned?1u:0u;next.parkedCount+=row.parked?1u:0u;
         if(row.parked && row.earthworksAllowed && row.groundworksMachine) {
             ++next.eligibleMachineCandidates;
-            if(nextRawDiagnosticVehicleCount<nextRawDiagnosticVehicles.size()) {
+            if(observe&&nextRawDiagnosticVehicleCount<nextRawDiagnosticVehicles.size()) {
                 auto& raw=nextRawDiagnosticVehicles[nextRawDiagnosticVehicleCount++];
                 raw.id=row.id;raw.vehicle=address;raw.type=typeAddress;
                 strncpy_s(raw.name,row.type,_TRUNCATE);
@@ -384,7 +364,7 @@ bool IsEarthworksBuilding(void* building)
     if(!IsEarthworksFacility(building))return false;
     ++blockedAssignments;
     view.blockedConstructionAssignments=blockedAssignments;
-    host->log("earthworks  blocked normal construction assignment to dedicated Earthworks facility");
+    EW_DEBUG_LOG("earthworks  blocked normal construction assignment to dedicated Earthworks facility");
     return true;
 }
 bool IsEarthworksFacility(void* building)
@@ -469,6 +449,7 @@ void LogRawCandidateOffsets(const char* label,bool typeObject,unsigned byteCount
 }
 void LogWorkforce()
 {
+    optional_debug::Run(BoundaryDebugEnabled(),[&](){
     if(view.selected)Sample();
     host->log("earthworks  stage07 DRY RUN selected=%d buildingValid=%d building=%u slot=%u asset=%s earthworksFacility=%d category=%d subtype=%d pos=(%.1f,%.1f) sample=%u occupantsValid=%d occupantSlots=%u nonnull=%u parkedValid=%d parkedSlots=%u vehiclesValid=%d unreadable=%u home=%u assigned=%u parked=%u matched=%u shown=%u eligibleMachines=%u eligibleRateUnits=%u skillReadingsValid=%d blockedConstructionAssignments=%u status=%s",
         view.selected,view.buildingValid,view.building.id,view.building.slot,view.building.assetName,view.selectedIsEarthworksFacility,view.building.category,view.building.subtype,view.building.position.x,view.building.position.z,
@@ -501,5 +482,6 @@ void LogWorkforce()
     host->log("earthworks  raw-skill-candidate note=read-only aligned integer scan; values are candidates, not confirmed nSkill offsets; gameplay rates use the class-specific displayed Speed/Level from script.ini");
     LogRawCandidateOffsets("vehicle-type",true,0x1000);
     LogRawCandidateOffsets("vehicle-instance",false,0x1800);
+    });
 }
 }

@@ -11,6 +11,7 @@
 #include <cstring>
 #include <mutex>
 #include <shared_mutex>
+#include <utility>
 
 namespace ew {
 namespace {
@@ -47,7 +48,7 @@ constexpr size_t PanelZoomCentre = 0x6730;
 constexpr size_t PanelZoom = 0x673C;
 constexpr size_t TextureSetSlot = 14;
 constexpr size_t MaxSegments = 4096;
-constexpr size_t GroupCount = 14;
+constexpr size_t GroupCount = 16;
 constexpr float ShadeRowPixels = 5.0f;
 constexpr size_t MaxNativeUiRects = 8192;
 
@@ -110,6 +111,9 @@ std::mutex interactivePreviewMutex;
 Plan interactivePreviewPlan{};
 uint64_t interactivePreviewSiteId=0;
 bool interactivePreviewActive=false;
+std::shared_ptr<const blueprints::Blueprint> fixedBlueprint;
+blueprints::Placement fixedBlueprintAt{};
+uint64_t fixedBlueprintGeneration=0;
 std::atomic<bool> winterWireframeMode{false};
 std::atomic<uint64_t> hoveredSiteId{0};
 std::atomic<unsigned> hoveredSitePoint{MaxSitePoints};
@@ -141,6 +145,8 @@ void ResetGroups()
     groups[11].color = winter?IM_COL32(255,105,0,255):IM_COL32(255,245,130,255); groups[11].width = 2.5f;
     groups[12].color = winter?IM_COL32(255,174,0,255):IM_COL32(120,220,255,255); groups[12].width = 2.5f;
     groups[13].color = winter?IM_COL32(255,245,120,255):IM_COL32(245,250,255,245); groups[13].width = 2.5f;
+    groups[14].color=winter?IM_COL32(255,220,40,255):IM_COL32(110,235,180,255);groups[14].width=2.5f;
+    groups[15].color=IM_COL32(255,168,45,255);groups[15].width=3.0f;
     for (auto& group : groups) group.count = 0;
 }
 
@@ -296,6 +302,21 @@ void Collect(const Snapshot& s, float width, float height,const Plan* livePlan,u
             AddScreenCross(gx,gy,3.5f,7,linkGroup);
         }
     }
+    if(panelOpen){
+        std::shared_ptr<const blueprints::Blueprint> value;blueprints::Placement at{};
+        if(s.mode==PickMode::BlueprintReference&&s.cursorValid&&s.blueprintPreview){
+            value=s.blueprintPreview;at=blueprints::AtReference(*value,s.blueprintPreviewPlacement,s.cursor);
+        }else if(s.mode==PickMode::None){
+            std::lock_guard<std::mutex> lock(interactivePreviewMutex);
+            if(fixedBlueprintGeneration==s.generation){value=fixedBlueprint;at=fixedBlueprintAt;}
+        }
+        if(value){std::vector<Plan> plans;std::string error;
+            if(blueprints::Geometry(*value,at,plans,error)){
+                for(const auto& plan:plans)DrawOutline(s,plan,14,width,height);
+                float x=0,y=0;if(Project(s,plans.front().points[0],width,height,&x,&y))AddScreenCross(x,y,7,10,15);
+            }
+        }
+    }
     const auto& p=livePlan&&liveSiteId==0?*livePlan:s.plan;
     if (!p.first) return;
     if (!p.complete) {
@@ -446,13 +467,9 @@ void EndNativeUiCapture()
     nativeUiCaptureActive.store(false,std::memory_order_release);
 }
 
-void DrawUnderUi()
+// Keep the native SEH boundary separate from the C++ owner of the preview.
+void DrawUnderUiNative(const Snapshot& snapshot,const Plan* previewPtr,uint64_t previewId)
 {
-    if(!boundHost||!boundHost->exeBase) return;
-    const auto& snapshot=ReadSnapshot();
-    if(!snapshot.ready||!snapshot.cameraValid) return;
-    Plan preview{};const Plan* previewPtr=nullptr;uint64_t previewId=0;
-    if(CopyInteractiveSitePreview(&preview,&previewId))previewPtr=&preview;
     __try {
         auto* base=boundHost->exeBase;
         const float width=static_cast<float>(*reinterpret_cast<int*>(base+ScreenWidthRva));
@@ -476,6 +493,16 @@ void DrawUnderUi()
     } __except(EXCEPTION_EXECUTE_HANDLER) {
         // The checked UI hook may run while the game is changing render state.
     }
+}
+
+void DrawUnderUi()
+{
+    if(!boundHost||!boundHost->exeBase)return;
+    const auto& snapshot=ReadSnapshot();
+    if(!snapshot.ready||!snapshot.cameraValid)return;
+    Plan preview{};const Plan* previewPtr=nullptr;uint64_t previewId=0;
+    if(CopyInteractiveSitePreview(&preview,&previewId))previewPtr=&preview;
+    DrawUnderUiNative(snapshot,previewPtr,previewId);
 }
 
 __int64 HookedUiRoutine(void* world)
@@ -557,6 +584,12 @@ void SetInteractiveSitePreview(uint64_t siteId,const Plan* plan)
     std::lock_guard<std::mutex> lock(interactivePreviewMutex);
     if(!plan){interactivePreviewActive=false;interactivePreviewSiteId=0;return;}
     interactivePreviewPlan=*plan;interactivePreviewSiteId=siteId;interactivePreviewActive=true;
+}
+
+void SetFixedBlueprintPreview(uint64_t generation,std::shared_ptr<const blueprints::Blueprint> value,blueprints::Placement at)
+{
+    std::lock_guard<std::mutex> lock(interactivePreviewMutex);
+    fixedBlueprintGeneration=generation;fixedBlueprint=std::move(value);fixedBlueprintAt=at;
 }
 
 void SetHoveredSitePoint(uint64_t siteId,unsigned pointIndex)
