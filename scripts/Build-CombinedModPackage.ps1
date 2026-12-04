@@ -2,20 +2,26 @@
 param(
     [string]$GameRoot = '',
     [string]$ItemId = '9100000015',
-    [switch]$Release
+    [switch]$Release,
+    [switch]$NativeLanguageCandidate
 )
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
+if ($NativeLanguageCandidate -and $Release) { throw 'Native language candidate is not a release.' }
+# The old WIP default applies only to the historical non-native staging route.
+if ($NativeLanguageCandidate -and -not $PSBoundParameters.ContainsKey('ItemId')) { $ItemId = '3839682596' }
+$useNativeTexts = $NativeLanguageCandidate -or $Release
+if ($useNativeTexts) { . (Join-Path $PSScriptRoot 'Write-NativeFacilityTexts.ps1') }
 $repo = Split-Path $PSScriptRoot -Parent
 if ([string]::IsNullOrWhiteSpace($GameRoot)) { $GameRoot = Split-Path $repo -Parent }
 $version = (Get-Content -LiteralPath (Join-Path $repo 'VERSION') -Raw).Trim()
-$sourceRoot = Join-Path $repo 'build\earthworks-workshop'
+$sourceRoot = Join-Path $repo $(if ($useNativeTexts) { 'build\earthworks-workshop-native-candidate' } else { 'build\earthworks-workshop' })
 $wipRoot = Join-Path $GameRoot 'media_soviet\workshop_wip'
 $wipItem = Join-Path $wipRoot $ItemId
-$packageRoot = if ($Release) { $wipItem } else { Join-Path $repo 'build\playtest\EarthworksPlanning' }
-$pluginSource = Join-Path $repo 'build\windows-x64\bin\EarthworksPlanning.dll'
+$packageRoot = if ($NativeLanguageCandidate) { Join-Path $repo 'build\playtest\EarthworksPlanning-NativeCandidate' } elseif ($Release) { $wipItem } else { Join-Path $repo 'build\playtest\EarthworksPlanning' }
+$pluginSource = Join-Path $repo $(if ($NativeLanguageCandidate) { 'build\compile-review\bin\EarthworksPlanning.dll' } else { 'build\windows-x64\bin\EarthworksPlanning.dll' })
 $rmlManifestSource = Join-Path $repo 'assets\rml\EarthworksPlanning.rml.json'
 $tesmioInstallerSource = Join-Path $repo 'scripts\Install-TesmioPlugin.ps1'
 $tesmioInstallerWrapperSource = Join-Path $repo 'scripts\Install-TesmioPlugin.cmd'
@@ -36,16 +42,21 @@ if (-not (Test-Path -LiteralPath $rmlManifestSource)) { throw "RML manifest temp
 if (-not (Test-Path -LiteralPath $tesmioInstallerSource)) { throw "Tesmio installer is missing: $tesmioInstallerSource" }
 if (-not (Test-Path -LiteralPath $tesmioInstallerWrapperSource)) { throw "Tesmio installer wrapper is missing: $tesmioInstallerWrapperSource" }
 if (-not (Test-Path -LiteralPath $workshopDescriptionSource)) { throw "Workshop description is missing: $workshopDescriptionSource" }
+if ($Release) {
+    foreach ($document in @('CHANGELOG.md','KNOWN_ISSUES.md','COMPATIBILITY.md','THIRD_PARTY_NOTICES.md')) {
+        if (-not (Test-Path -LiteralPath (Join-Path $repo $document))) { throw "Release documentation is missing: $document" }
+    }
+}
 if ($Release -and -not (Test-Path -LiteralPath $releaseWorkshopConfigSource)) { throw "Workshop item config is missing: $releaseWorkshopConfigSource" }
 if ($Release -and -not (Test-Path -LiteralPath $releaseWorkshopPreviewSource)) { throw "Workshop preview is missing: $releaseWorkshopPreviewSource" }
-if (-not $Release -and -not (Test-Path -LiteralPath $playerReadmeSource)) { throw "Player installation instructions are missing: $playerReadmeSource" }
+if (-not (Test-Path -LiteralPath $playerReadmeSource)) { throw "Player documentation is missing: $playerReadmeSource" }
 if (-not (Test-Path -LiteralPath $sourceRoot)) { throw "Facility package sources are missing: $sourceRoot" }
 
 if ($Release -and -not (Test-Path -LiteralPath $wipItem)) {
     throw "The existing Workshop item folder is missing: $wipItem. Create or open the item in game before staging a release."
 }
 
-if (Test-Path -LiteralPath $wipItem) {
+if (-not $NativeLanguageCandidate -and (Test-Path -LiteralPath $wipItem)) {
     $existingConfig = Join-Path $wipItem 'workshopconfig.ini'
     if (-not (Test-Path -LiteralPath $existingConfig)) {
         throw "Refusing to modify an existing unrecognized WIP folder: $wipItem"
@@ -155,7 +166,7 @@ $itemLines.Add("`$ITEM_NAME `"$packageTitle`"")
 $itemLines.Add("`$ITEM_DESC `"$packageDescription`"")
 
 New-Item -ItemType Directory -Path $packageRoot -Force | Out-Null
-if (-not $Release) { New-Item -ItemType Directory -Path $wipItem -Force | Out-Null }
+if (-not $Release -and -not $NativeLanguageCandidate) { New-Item -ItemType Directory -Path $wipItem -Force | Out-Null }
 
 $previewSources = [System.Collections.Generic.List[string]]::new()
 foreach ($facility in $facilities) {
@@ -199,6 +210,14 @@ foreach ($facility in $facilities) {
     $iconTarget = Join-Path $objectTarget 'imagegui.png'
     Copy-ScaledPng $iconSource $iconTarget 512
     $previewSources.Add($iconTarget)
+    if ($useNativeTexts) {
+        $ids = Get-NativeFacilityTextIds $facility.SourceId
+        foreach ($lang in @('en','de','ru')) {
+            $file = "earthworks_planning_$($facility.SourceId)_native_${lang}.txt"
+            Copy-Item -LiteralPath (Join-Path $sourceItem $file) -Destination (Join-Path $packageRoot $file) -Force
+        }
+        $itemLines.Add("`$ADD_CUSTOM_TEXT_UTF8 $($ids.Marker)")
+    }
     $itemLines.Add("`$OBJECT_BUILDING $objectName")
 }
 
@@ -222,12 +241,23 @@ foreach ($destination in @($packageRoot)) {
         }
         # Keep the item's current title, owner, description, tags and visibility.
         # Replace only building declarations generated by this release process.
-        $templateConfig = [regex]::Replace($localConfigText, '(?m)^\$OBJECT_BUILDING\s+\S+\s*\r?\n?', '')
+        $templateConfig = $localConfigText
+        foreach ($objectName in @('EarthworksFacility','EarthworksFacilityMedium','EarthworksFacilityLarge')) {
+            $templateConfig = [regex]::Replace($templateConfig, '(?m)^\$OBJECT_BUILDING[ \t]+' + [regex]::Escape($objectName) + '[ \t]*(?:\r?\n|$)', '')
+        }
+        # Remove only the three Earthworks registrations, preserving all other metadata.
+        foreach ($facility in $facilities) {
+            $marker = (Get-NativeFacilityTextIds $facility.SourceId).Marker
+            $templateConfig = [regex]::Replace($templateConfig, '(?m)^\$ADD_CUSTOM_TEXT_UTF8[ \t]+' + [regex]::Escape($marker) + '[ \t]*(?:\r?\n|$)', '')
+        }
         $objectLines = @($itemLines.ToArray() | Where-Object { $_ -match '^\$OBJECT_BUILDING\s+' })
+        $nativeLines = @($itemLines.ToArray() | Where-Object { $_ -match '^\$ADD_CUSTOM_TEXT_UTF8\s+' })
+        if ($nativeLines.Count -ne $facilities.Count) { throw 'The release config does not contain all native language registrations.' }
         if ($objectLines.Count -ne $facilities.Count) { throw 'The release config does not contain all facility declarations.' }
         $endPattern = '(?m)^\$END\s*$'
         if (-not [regex]::IsMatch($templateConfig, $endPattern)) { throw "Workshop config has no `$END marker: $releaseWorkshopConfigSource" }
-        $configBody = ($objectLines + '$END') -join "`r`n"
+        $generatedLines = @($itemLines.ToArray() | Where-Object { $_ -match '^\$(ADD_CUSTOM_TEXT_UTF8|OBJECT_BUILDING)\s+' })
+        $configBody = ($generatedLines + '$END') -join "`r`n"
         $configText = [regex]::Replace($templateConfig, $endPattern, $configBody, 1)
         [IO.File]::WriteAllText($config, $configText, [Text.UTF8Encoding]::new($false))
     } else {
@@ -244,8 +274,8 @@ foreach ($destination in @($packageRoot)) {
     Copy-Item -LiteralPath $tesmioInstallerSource -Destination (Join-Path $destination 'Install-TesmioPlugin.ps1') -Force
     Copy-Item -LiteralPath $tesmioInstallerWrapperSource -Destination (Join-Path $destination 'Install-TesmioPlugin.cmd') -Force
     Copy-Item -LiteralPath $workshopDescriptionSource -Destination (Join-Path $destination 'description.txt') -Force
+    Copy-Item -LiteralPath $playerReadmeSource -Destination (Join-Path $destination 'README.md') -Force
     if (-not $Release) {
-        Copy-Item -LiteralPath $playerReadmeSource -Destination (Join-Path $destination 'README.md') -Force
         New-PackagePreview $previewSources.ToArray() (Join-Path $destination 'previewimage.png')
     } else {
         Copy-Item -LiteralPath $releaseWorkshopPreviewSource -Destination (Join-Path $destination 'previewimage.png') -Force
@@ -255,9 +285,11 @@ foreach ($destination in @($packageRoot)) {
 }
 
 if ($Release) {
-    Copy-Item -LiteralPath (Join-Path $repo 'THIRD_PARTY_NOTICES.md') -Destination (Join-Path $packageRoot 'THIRD_PARTY_NOTICES.md') -Force
+    foreach ($document in @('CHANGELOG.md','KNOWN_ISSUES.md','COMPATIBILITY.md','THIRD_PARTY_NOTICES.md')) {
+        Copy-Item -LiteralPath (Join-Path $repo $document) -Destination (Join-Path $packageRoot $document) -Force
+    }
     Copy-Item -LiteralPath (Join-Path $repo 'LICENSES') -Destination $packageRoot -Recurse -Force
-} else {
+} elseif (-not $NativeLanguageCandidate) {
     # Refresh only files generated by this playtest package. The WIP folder is
     # retained as a developer item and is not a release artifact.
     foreach ($file in Get-ChildItem -LiteralPath $packageRoot -Recurse -File) {
@@ -271,12 +303,16 @@ if ($Release) {
 
 if ($Release) {
     Write-Host "Release candidate files staged in Workshop item: $packageRoot"
-    Write-Host 'Includes the three facilities, plugin, loader metadata, installers, Workshop description, preview, and license notices. Source remains in the project repository.'
+    Write-Host 'Includes the three facilities, plugin, loader metadata, installers, Workshop description, preview, player README, change log, known issues, compatibility and license notices. Source remains in the project repository.'
     Write-Host 'Workshop upload was not performed.'
 } else {
     $previewBytes = (Get-Item -LiteralPath (Join-Path $packageRoot 'previewimage.png')).Length
     if ($previewBytes -gt 1MB) { throw "Combined Workshop preview exceeds 1 MB: $previewBytes bytes" }
     Write-Host "Clean playtest package created: $packageRoot"
-    Write-Host "Single local game WIP item refreshed: $wipItem"
+    if ($NativeLanguageCandidate) {
+        Write-Host 'Native language candidate prepared offline. No WIP item, plugin installation, or game files changed.'
+    } else {
+        Write-Host "Single local game WIP item refreshed: $wipItem"
+    }
     Write-Host 'Includes the three buildings, the Tesmio plugin installer, and the RML fallback manifest. Workshop upload was not performed.'
 }

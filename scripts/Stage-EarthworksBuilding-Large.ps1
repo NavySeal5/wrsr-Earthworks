@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch]$PackageOnly)
+param([switch]$PackageOnly, [ValidateSet('en','de','ru')][string]$BuildingLanguage = 'en', [switch]$NativeLanguageCandidate)
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -9,10 +9,20 @@ $game = Split-Path $root -Parent
 $media = Join-Path $game 'media_soviet'
 $id = '9100000014'
 $object = 'EarthworksFacilityLarge'
-$name = 'Earthworks Facility (Large)'
+# The E2 path still uses a literal. The E3B candidate is package-only.
+if ($NativeLanguageCandidate -and -not $PackageOnly) { throw 'Native language candidate is package-only until Windows/game review.' }
+if ($NativeLanguageCandidate) {
+    . (Join-Path $PSScriptRoot 'Write-NativeFacilityTexts.ps1')
+    $nativeTextIds = Get-NativeFacilityTextIds $id
+    $BuildingLanguage = 'en' # Workshop metadata is separate from native text IDs.
+}
+$buildingTexts = [IO.File]::ReadAllText((Join-Path $root 'docs\localization\building_texts.json'), [Text.Encoding]::UTF8) | ConvertFrom-Json
+$buildingText = $buildingTexts | Where-Object { $_.id -eq $id }
+$name = $buildingText.name.$BuildingLanguage
+$description = $buildingText.description.$BuildingLanguage
 $source = Join-Path $media 'buildings_types'
 $native = Join-Path $root 'assets\building\large\native'
-$output = Join-Path $root 'build\earthworks-workshop'
+$output = Join-Path $root $(if ($NativeLanguageCandidate) { 'build\earthworks-workshop-native-candidate' } else { 'build\earthworks-workshop' })
 $item = Join-Path $output $id
 $objectDir = Join-Path $item $object
 $targetRoot = Join-Path $media 'workshop_wip'
@@ -142,7 +152,12 @@ $retained = @($donorIni | Where-Object {
     $_ -match '^\s*\$(?:NO_LIFESPAN|AMBIENT_SFX|WATERSEWAGE_DISABLE|ELECTRIC_DISABLE|HEATING_DISABLE|COUNT_LIMIT)(?:\s|$)'
 })
 $custom = [Collections.Generic.List[string]]::new()
-$custom.Add("`$NAME_STR `"$name`"")
+if ($NativeLanguageCandidate) {
+    $custom.Add("`$NAME $($nativeTextIds.NameId)")
+    $custom.Add("`$DESCRIPTION $($nativeTextIds.DescriptionId)")
+} else {
+    $custom.Add("`$NAME_STR `"$name`"")
+}
 $custom.Add('')
 $custom.Add('$TYPE_ROADDEPO')
 $custom.Add('')
@@ -264,9 +279,13 @@ $config = @"
 `$VISIBILITY 0
 `$OBJECT_BUILDING $object
 `$ITEM_NAME "$name"
-`$ITEM_DESC "Stage 12 large vehicle-only Earthworks facility prototype. Twenty independent stalls, two loading stations. No fuel storage is configured."
+`$ITEM_DESC "$description"
 `$END
 "@
+if ($NativeLanguageCandidate) {
+    Write-NativeFacilityTexts $item $buildingText $nativeTextIds
+    $config = $config.Replace("`$OBJECT_BUILDING $object", "`$ADD_CUSTOM_TEXT_UTF8 $($nativeTextIds.Marker)`r`n`$OBJECT_BUILDING $object")
+}
 [IO.File]::WriteAllText((Join-Path $item 'workshopconfig.ini'), $config, [Text.UTF8Encoding]::new($false))
 [IO.File]::WriteAllText((Join-Path $item $marker), 'Generated locally by scripts/Stage-EarthworksBuilding-Large.ps1. Stage 12 Large model and access prototype.', [Text.UTF8Encoding]::new($false))
 

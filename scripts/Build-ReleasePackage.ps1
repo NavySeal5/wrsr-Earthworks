@@ -17,7 +17,7 @@ $workshopItemId = $workshopIdMatch.Groups[1].Value
 if (-not $?) { throw 'The player plugin build failed.' }
 
 foreach ($scriptName in @('Stage-EarthworksBuilding.ps1', 'Stage-EarthworksBuilding-Medium.ps1', 'Stage-EarthworksBuilding-Large.ps1')) {
-    & (Join-Path $PSScriptRoot $scriptName) -PackageOnly
+    & (Join-Path $PSScriptRoot $scriptName) -PackageOnly -NativeLanguageCandidate
     if (-not $?) { throw "Release package source preparation failed: $scriptName" }
 }
 

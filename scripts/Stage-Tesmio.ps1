@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([switch]$DeveloperUI)
+param([switch]$DeveloperUI, [ValidateSet('en','de','ru')][string]$BuildingLanguage)
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -64,16 +64,25 @@ else { $configLines.Insert($pluginHeader + 1, 'EarthworksPlanning=1') }
 $config = [string]::Join("`r`n", $configLines)
 [IO.File]::WriteAllText($ini, $config, [Text.UTF8Encoding]::new($false))
 
+# Local staging uses the existing Earthworks Settings language by default.
+# An explicit developer override is still supported; no second player setting.
+if (-not $PSBoundParameters.ContainsKey('BuildingLanguage')) {
+    $BuildingLanguage = & (Join-Path $PSScriptRoot 'Resolve-BuildingLanguage.ps1')
+} else {
+    $BuildingLanguage = $BuildingLanguage.ToLowerInvariant()
+}
+Write-Host "Earthworks facility staging language: $BuildingLanguage"
+
 # Refresh the three generated facility sources, then package them as the one
 # player-facing Earthworks Workshop item. The individual WIP item IDs are
 # build inputs only and must not remain visible as duplicate mods in-game.
-& (Join-Path $PSScriptRoot 'Stage-EarthworksBuilding.ps1')
+& (Join-Path $PSScriptRoot 'Stage-EarthworksBuilding.ps1') -BuildingLanguage $BuildingLanguage
 if (-not $?) { throw 'Small Earthworks building source staging failed.' }
 foreach ($size in @('Medium', 'Large')) {
     $lower = $size.ToLowerInvariant()
     $model = Join-Path $root "assets\building\$lower\native\earthworks_facility_$lower.nmf"
     if (-not (Test-Path -LiteralPath $model)) { throw "$size Earthworks model is missing: $model" }
-    & (Join-Path $PSScriptRoot "Stage-EarthworksBuilding-$size.ps1")
+    & (Join-Path $PSScriptRoot "Stage-EarthworksBuilding-$size.ps1") -BuildingLanguage $BuildingLanguage
     if (-not $?) { throw "$size Earthworks building source staging failed." }
 }
 
