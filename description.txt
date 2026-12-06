@@ -11,13 +11,11 @@ Plan and schedule terrain work as editable Sites inside named Projects. Preview 
 [*]Save and reload Projects, Sites, facility assignments, and work progress.
 [*]View slopes in degrees and percent. Revise planning changes with Undo and Redo.
 [*][b]Dimensions Editor:[/b] Set exact length, width and heading for rectangular Sites, or rotate polygons.
-[*][b]Slope Editor:[/b] Set precise point slopes. Use the Grading Editor for longitudinal and transverse slopes, level or sloping platforms, and individual side slopes, including mixed cut and fill along one edge.
+[*][b]Slope Editor:[/b] Set precise point slopes. Use the Grading Editor for leveling or sloping platforms. including mixed cut and fill along one edge.
 [*][b]Terrain Cross Section Editor:[/b] Compare existing and planned terrain along longitudinal, transverse or custom sections. Edit profile points or individual planning points.
-[*]Duplicate a saved Site directly on the map or duplicate an entire Project without copying work progress or facility assignments.
+[*]Duplicate a saved Site directly on the map or duplicate an entire Project.
 [*][b]Blueprint Library:[/b] Save, preview, organise, import, export and share Site and Project templates across maps and saves.
-[*]Place templates directly on the map or confirm exact coordinates, heading and height reference separately. Relative heights are the default.
-[*]Rotate editable Sites, direct copies and templates during placement with Ctrl + mouse wheel (5° per step). Use minus and plus for precise numeric adjustments.
-[*]Compact, resizable Site Editor and automatic temporary window collapse during map placement.
+[*]Rotate editable Sites, direct copies and templates during placement with Ctrl + mouse wheel.
 [*]Persistent interface language selection, plus native facility names and descriptions.
 [/list]
 
@@ -33,16 +31,14 @@ Plan and schedule terrain work as editable Sites inside named Projects. Preview 
 [*]Launch the game through TesmioLoader.
 [/olist]
 
-[h3]Installation and migration / Installationshinweis / Установка[/h3]
-[b]EN[/b] No manual DLL copy is needed. Remove or back up an older manually installed Earthworks DLL outside the game folder. Keep the Workshop plugins folder. Open the Blueprint Library once to migrate old templates.
+Blueprints are stored in %LOCALAPPDATA%\EarthworksPlanning\Blueprints.
 
-[b]DE[/b] Die DLL muss nicht manuell kopiert werden. Entferne eine alte manuell installierte Earthworks-DLL oder sichere sie außerhalb des Spielordners. Der Workshop-Unterordner plugins bleibt erhalten. Öffne einmal die Vorlagenbibliothek zur Übernahme alter Vorlagen.
+[h3]Installation and migration / Installationshinweis / Установка[/h3]
+[b]EN[/b] No manual DLL copy is needed. Keep the Workshop plugins folder. Open the Blueprint Library once to migrate old templates.
+
+[b]DE[/b] Die DLL muss nicht manuell kopiert werden. Entferne eine alte manuell installierte Earthworks-DLL. Der Workshop-Unterordner plugins bleibt erhalten. Öffne einmal die Vorlagenbibliothek zur Übernahme alter Vorlagen.
 
 [b]RU[/b] Копировать DLL вручную не нужно. Удалите старую DLL Earthworks, установленную вручную, или сохраните её за пределами папки игры. Сохраните подпапку plugins мода Workshop. Откройте библиотеку шаблонов для переноса старых шаблонов.
-
-Templates are stored in %LOCALAPPDATA%\EarthworksPlanning\Blueprints. Existing files are copied when needed; originals remain intact.
-
-Republic Mod Loader (RML) is an alternative loader path, not verified for game 1.2.0.9 and this version of Earthworks. Use only one loader per game session.
 
 [h2]USING PROJECTS, FACILITIES, AND SITES[/h2]
 Click the Earthworks button or press [b]Ctrl + comma[/b] to open the panel. The button starts near the lower-left corner of the screen. Create or select a Project, then create Sites in that Project.
@@ -83,4 +79,4 @@ The plugin and adapted runtime code use GPL-3.0-only. Dear ImGui components use 
 [url=https://github.com/NavySeal5/wrsr-Earthworks]View the source code on GitHub[/url]
 
 [h2]AI DISCLOSURE[/h2]
-AI tools, including ChatGPT and Codex, assisted with software development, debugging, and documentation. In-game playtests were conducted by human testers; AI did not perform those playtests.
+AI tools, including ChatGPT and Codex, assisted with software development, debugging, and documentation.
