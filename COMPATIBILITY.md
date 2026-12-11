@@ -2,7 +2,7 @@
 
 ## Supported configuration
 
-Earthworks Planning `0.16.107-r8-5b-fix3` targets:
+Earthworks Planning `0.16.107-r8-5b-fix4` targets:
 
 - Workers & Resources: Soviet Republic 1.2.0.9 (recorded Steam build 26953348).
 - Windows x64, DirectX 11.1.

@@ -1,5 +1,12 @@
 # Change log
 
+## 0.16.107-r8-5b-fix4
+
+### Compatibility
+
+- Fix: the Earthworks button did not show when the MoveNode plugin was also installed. Earthworks now chains its native hooks behind other TesmioLoader plugins that hook the same game functions. Before this fix, Earthworks disabled itself when it found such a hook.
+- If a hook site has unknown bytes, Earthworks still disables planning and writes the hook name to the Tesmio log.
+
 ## 0.16.107-r8-5b-fix3
 
 ### Plan terrain with more precision
