@@ -2582,6 +2582,52 @@ bool Enqueue(Command command)
     if(commands.size()>=64)return false;
     commands.push_back(std::move(command));return true;
 }
+// A hook site is either the vanilla prologue, or a 14-byte absolute jump
+// ("jmp qword ptr [rip+0]") that another Tesmio plugin wrote over the same
+// prologue through installInlineHook, followed by its NOP padding and the
+// untouched vanilla tail. The jump is position independent, so it can be
+// relocated into our trampoline; the call then runs Earthworks, the other
+// plugin's detour, and the original function, in that order.
+struct HookSite { unsigned char* target=nullptr; unsigned char expect[32]{}; size_t stolen=0; bool chained=false; };
+bool ExecutableCode(const void* address)
+{
+    MEMORY_BASIC_INFORMATION info{};
+    if (!address || !VirtualQuery(address,&info,sizeof(info)) || info.State!=MEM_COMMIT) return false;
+    const DWORD protect=info.Protect&0xFF;
+    return protect==PAGE_EXECUTE||protect==PAGE_EXECUTE_READ||protect==PAGE_EXECUTE_READWRITE||protect==PAGE_EXECUTE_WRITECOPY;
+}
+bool ResolveHookSite(size_t rva,const unsigned char* vanilla,size_t size,const char* name,HookSite& site)
+{
+    site={};
+    site.target=host->exeBase+rva;
+    if (size>sizeof(site.expect)) return false;
+    if (std::memcmp(site.target,vanilla,size)==0) {
+        std::memcpy(site.expect,vanilla,size);site.stolen=size;return true;
+    }
+    constexpr unsigned char absoluteJump[6]={0xFF,0x25,0x00,0x00,0x00,0x00};
+    constexpr size_t jumpSize=14;
+    void* next=nullptr;
+    bool chainable=size>=jumpSize&&std::memcmp(site.target,absoluteJump,sizeof(absoluteJump))==0;
+    if (chainable) {
+        std::memcpy(&next,site.target+sizeof(absoluteJump),sizeof(next));
+        size_t i=jumpSize;
+        while (i<size&&site.target[i]==0x90) ++i;
+        chainable=ExecutableCode(next)&&std::memcmp(site.target+i,vanilla+i,size-i)==0;
+    }
+    if (!chainable) {
+        host->log("earthworks  native preflight failed: %s hook mismatch at EXE+0x%llX; planning disabled",
+            name,static_cast<unsigned long long>(rva));
+        return false;
+    }
+    std::memcpy(site.expect,site.target,jumpSize);site.stolen=jumpSize;site.chained=true;
+    host->log("earthworks  %s hook at EXE+0x%llX already redirected by another plugin to %p; chaining behind it",
+        name,static_cast<unsigned long long>(rva),next);
+    return true;
+}
+bool InstallHookSite(const HookSite& site,void* detour,void** trampoline,const char* label)
+{
+    return host->installInlineHook(site.target,detour,trampoline,site.expect,site.stolen,label)!=0;
+}
 bool InstallRuntime()
 {
     const auto engine=static_cast<HMODULE>(host->engineModule);
@@ -2601,26 +2647,15 @@ bool InstallRuntime()
     if (!host->findIatSlot || !host->patchIat || !host->installInlineHook) {
         host->log("earthworks  native preflight failed: Tesmio hook API unavailable; planning disabled"); return false;
     }
-    if (std::memcmp(host->exeBase+LateRva,lateBytes,sizeof(lateBytes)) != 0) {
-        host->log("earthworks  native preflight failed: frame hook mismatch at EXE+0x%llX; planning disabled",
-            static_cast<unsigned long long>(LateRva)); return false;
-    }
-    if (std::memcmp(host->exeBase+LoadRva,loadBytes,sizeof(loadBytes)) != 0) {
-        host->log("earthworks  native preflight failed: world-load hook mismatch at EXE+0x%llX; planning disabled",
-            static_cast<unsigned long long>(LoadRva)); return false;
-    }
-    if (std::memcmp(host->exeBase+NativeSaveRva,nativeSaveBytes,sizeof(nativeSaveBytes)) != 0) {
-        host->log("earthworks  native preflight failed: native-save hook mismatch at EXE+0x%llX; planning disabled",
-            static_cast<unsigned long long>(NativeSaveRva)); return false;
-    }
-    if (std::memcmp(host->exeBase+ConstructionAssignRva,constructionAssignBytes,sizeof(constructionAssignBytes)) != 0) {
-        host->log("earthworks  native preflight failed: construction-assignment hook mismatch at EXE+0x%llX; planning disabled",
-            static_cast<unsigned long long>(ConstructionAssignRva)); return false;
-    }
-    if (std::memcmp(host->exeBase+VehicleSlotRva,vehicleSlotBytes,sizeof(vehicleSlotBytes)) != 0) {
-        host->log("earthworks  native preflight failed: vehicle-slot hook mismatch at EXE+0x%llX; planning disabled",
-            static_cast<unsigned long long>(VehicleSlotRva)); return false;
-    }
+    // Another Tesmio plugin can already own one of these prologues (for
+    // example MoveNode on the frame dispatcher). Chain behind its jump
+    // instead of disabling Earthworks.
+    HookSite lateSite,loadSite,nativeSaveSite,constructionAssignSite,vehicleSlotSite;
+    if (!ResolveHookSite(LateRva,lateBytes,sizeof(lateBytes),"frame",lateSite)
+        || !ResolveHookSite(LoadRva,loadBytes,sizeof(loadBytes),"world-load",loadSite)
+        || !ResolveHookSite(NativeSaveRva,nativeSaveBytes,sizeof(nativeSaveBytes),"native-save",nativeSaveSite)
+        || !ResolveHookSite(ConstructionAssignRva,constructionAssignBytes,sizeof(constructionAssignBytes),"construction-assignment",constructionAssignSite)
+        || !ResolveHookSite(VehicleSlotRva,vehicleSlotBytes,sizeof(vehicleSlotBytes),"vehicle-slot",vehicleSlotSite)) return false;
     for (const auto& item:imports) if (!host->findIatSlot(host->exeModule,"C3DDLL64.dll",item.symbol)) {
         host->log("earthworks  missing input import %s; planning disabled",item.symbol); return false;
     }
@@ -2630,11 +2665,11 @@ bool InstallRuntime()
     for (const auto& item:imports) if (!host->patchIat(host->exeModule,"C3DDLL64.dll",item.symbol,item.detour,item.original,"Earthworks input capture")) return false;
     if(!host->patchIat(host->engineModule,"dinput8.dll","DirectInput8Create",reinterpret_cast<void*>(HDirectInput8Create),
         reinterpret_cast<void**>(&directInput8Create),"Earthworks DirectInput digit capture"))return false;
-    if (!host->installInlineHook(host->exeBase+LateRva,reinterpret_cast<void*>(HookedLate),reinterpret_cast<void**>(&originalLate),lateBytes,sizeof(lateBytes),"Earthworks read-only frame")) return false;
-    if (!host->installInlineHook(host->exeBase+LoadRva,reinterpret_cast<void*>(HookedLoad),reinterpret_cast<void**>(&originalLoad),loadBytes,sizeof(loadBytes),"Earthworks world boundary")) return false;
-    if (!host->installInlineHook(host->exeBase+NativeSaveRva,reinterpret_cast<void*>(HookedNativeSave),reinterpret_cast<void**>(&originalNativeSave),nativeSaveBytes,sizeof(nativeSaveBytes),"Earthworks after native save")) return false;
-    if (!host->installInlineHook(host->exeBase+ConstructionAssignRva,reinterpret_cast<void*>(HookedConstructionAssign),reinterpret_cast<void**>(&originalConstructionAssign),constructionAssignBytes,sizeof(constructionAssignBytes),"Earthworks office assignment filter")) return false;
-    if (!host->installInlineHook(host->exeBase+VehicleSlotRva,reinterpret_cast<void*>(HookedVehicleSlot),reinterpret_cast<void**>(&originalVehicleSlot),vehicleSlotBytes,sizeof(vehicleSlotBytes),"Earthworks vehicle slot filter")) return false;
+    if (!InstallHookSite(lateSite,reinterpret_cast<void*>(HookedLate),reinterpret_cast<void**>(&originalLate),"Earthworks read-only frame")) return false;
+    if (!InstallHookSite(loadSite,reinterpret_cast<void*>(HookedLoad),reinterpret_cast<void**>(&originalLoad),"Earthworks world boundary")) return false;
+    if (!InstallHookSite(nativeSaveSite,reinterpret_cast<void*>(HookedNativeSave),reinterpret_cast<void**>(&originalNativeSave),"Earthworks after native save")) return false;
+    if (!InstallHookSite(constructionAssignSite,reinterpret_cast<void*>(HookedConstructionAssign),reinterpret_cast<void**>(&originalConstructionAssign),"Earthworks office assignment filter")) return false;
+    if (!InstallHookSite(vehicleSlotSite,reinterpret_cast<void*>(HookedVehicleSlot),reinterpret_cast<void**>(&originalVehicleSlot),"Earthworks vehicle slot filter")) return false;
     host->log("earthworks  bindings installed: 13 C3D input imports, DirectInput digit filter, frame, world-load, native-save completion, office assignment, and vehicle slot filter");
     BindNativeTerrainEditHook();
     host->log("earthworks  terrain executor bindings %s",raiseLower&&heightQuery&&openHeightmap&&closeHeightmap?"available":"unavailable; projects remain queued");
