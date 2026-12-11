@@ -4,7 +4,7 @@ Terrain planning and scheduled earthworks for **Workers & Resources: Soviet Repu
 
 Original developer: NavySeal. Original Workshop item: [Earthworks (3839682596)](https://steamcommunity.com/sharedfiles/filedetails/?id=3839682596).
 
-Target version: `0.16.107-r8-5b-fix3` | Game: `1.2.0.9` (Windows x64, DirectX 11.1) | TesmioLoader: `0.4.6`, API 4.
+Target version: `0.16.107-r8-5b-fix4` | Game: `1.2.0.9` (Windows x64, DirectX 11.1) | TesmioLoader: `0.4.6`, API 4.
 
 [Deutsch](#deutsch) | [English](#english) | [Русский](#русский)
 

@@ -1,6 +1,6 @@
 # Known issues
 
-Applies to Earthworks Planning `0.16.107-r8-5b-fix3`. See [Compatibility](COMPATIBILITY.md) for supported configurations. Player instructions are in `README.md` in the Workshop package and `docs/PLAYER_INSTALLATION.md` in the source repository.
+Applies to Earthworks Planning `0.16.107-r8-5b-fix4`. See [Compatibility](COMPATIBILITY.md) for supported configurations. Player instructions are in `README.md` in the Workshop package and `docs/PLAYER_INSTALLATION.md` in the source repository.
 
 ## Native building localization
 

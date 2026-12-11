@@ -18,7 +18,7 @@ The plugin loads through TesmioLoader API 4 without checking the game executable
 
 ## Version
 
-`VERSION` is the single source for the plugin, CMake project, RML manifest, and package name. The current version is `0.16.107-r8-5b-fix3`. Keep the version unchanged for verification builds and documentation-only changes; coordinate new release versions with the maintainer.
+`VERSION` is the single source for the plugin, CMake project, RML manifest, and package name. The current version is `0.16.107-r8-5b-fix4`. Keep the version unchanged for verification builds and documentation-only changes; coordinate new release versions with the maintainer.
 
 ## Development
 
