@@ -31,14 +31,9 @@ Workers & Resources: Soviet Republic 1.2.0.9 on Windows x64 with DirectX 11.1. T
 [olist]
 [*]Close the game. Install [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3773169177]TesmioLoader 0.4.6[/url] as shown on its Workshop page.
 [*]Subscribe to Earthworks and [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3865934143]Vanilla UI Extender[/url].
-[*]Run [b]Install-TesmioPlugin.cmd[/b] in the Earthworks Workshop folder (3839682596). Repeat this step after each Earthworks update.
 [*]Enable both plugins in TesmioLoader. Start the game and open [b]Terrain tools[/b].
 [/olist]
 If a menu button is missing, use the separate Earthworks button or [b]Ctrl+comma[/b] to open Projects.
-
-[b]DE[/b] Vanilla UI Extender ist jetzt erforderlich. Abonniere das Plugin und aktiviere es in TesmioLoader. Ohne das Plugin funktioniert Earthworks nur noch vorübergehend. Führe nach jedem Earthworks-Update Install-TesmioPlugin.cmd aus.
-
-[b]RU[/b] Теперь для Earthworks нужен Vanilla UI Extender. Подпишитесь на него и включите его в TesmioLoader. Работа без него поддерживается временно. После каждого обновления Earthworks запускайте Install-TesmioPlugin.cmd.
 
 [h2]Help and source code[/h2]
 See README.md for instructions in all three languages and KNOWN_ISSUES.md for known problems. Open the Blueprint Library once to import older templates.
