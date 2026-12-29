@@ -10,6 +10,7 @@
 #include <d3d11.h>
 #include <dxgi1_2.h>
 #include "../runtime/runtime.h"
+#include "../plugin/terrain_tools_button.h"
 #include "../core/blueprint_library.h"
 #include <objbase.h>
 #include "game_underlay.h"
@@ -94,6 +95,7 @@ bool blueprintRectValid=false,blueprintOpen=false,blueprintMinimized=false;
 uint64_t blueprintSerial=0,blueprintPending=0;
 bool blueprintSaveCapture=false,blueprintPicking=false;
 void OpenBlueprintLibrary();
+void CloseBlueprintLibrary();
 void RequestBlueprint(const Snapshot&,bool project,bool save);
 void DrawBlueprintLibrary(const Snapshot&,ImVec2);
 void DrawBlueprintMapPreview(const Snapshot&);
@@ -109,9 +111,13 @@ bool rampBodyRectValid=false;
 bool panelRectValid = false;
 bool settingsRectValid = false;
 bool popupRectValid = false;
+bool dismissProjectDialog = false;
 bool warningRectValid = false;
+terrainTools::ExtenderNotice extenderNotice;
 bool editorRectValid = false;
-bool panelMinimized = false;
+bool panelMinimized = false, editorMinimized = false;
+bool focusProjects=false, focusNewSite=false, focusLibrary=false;
+bool PlanningWindowOpen() { return panelOpen || editorRectValid || blueprintRectValid; }
 // Render-only collapse for a live Blueprint map tool. Never write manual minimize flags.
 bool placementWindowsMinimized=false;
 std::atomic<bool> editorWasDragged{false};
@@ -194,8 +200,17 @@ ImU32 FillWireColor() { return HighContrastColors()?IM_COL32(255,211,0,255):IM_C
 bool Project(const Snapshot& s,Point p,ImVec2* out);
 void Send(Action action, float value = 0)
 {
-    if(action==Action::Select || action==Action::NewSite || action==Action::Sample || action==Action::SampleSiteTarget || action==Action::InspectBuilding) pickCancelledByEscape=false;
+    if(action==Action::Select || action==Action::NewSite || action==Action::Sample || action==Action::InspectBuilding) pickCancelledByEscape=false;
     Enqueue({action,value,frameGeneration});
+}
+void SendPickCommand(Action action,const Snapshot& s)
+{
+    if(action==Action::SampleSiteTarget)pickCancelledByEscape=false;
+    Command command{action,0,s.generation,s.creatingSite?0:s.editingSiteId};
+    command.expectedNamedProjectId=s.selectedNamedProjectId;
+    command.expectedPickMode=s.mode;
+    command.expectedRevision=s.revision;
+    Enqueue(command);
 }
 void SendProject(Action action,uint64_t projectId) { Enqueue({action,0,frameGeneration,projectId}); }
 void SendProjectValue(Action action,uint64_t projectId,float value)
@@ -438,13 +453,14 @@ LRESULT CALLBACK WindowProc(HWND window,UINT message,WPARAM wParam,LPARAM lParam
         const bool ctrlOnly = (GetKeyState(VK_CONTROL) & 0x8000) &&
             !(GetKeyState(VK_SHIFT) & 0x8000) && !(GetKeyState(VK_MENU) & 0x8000) &&
             !(GetKeyState(VK_LWIN) & 0x8000) && !(GetKeyState(VK_RWIN) & 0x8000);
-        if (firstPress && ctrlOnly && GetForegroundWindow() == window) {
+        if (firstPress && ctrlOnly && !popupRectValid && GetForegroundWindow() == window) {
             const auto& snapshot=ReadSnapshot();
             if (snapshot.ready && !snapshot.terrainMismatchWarning) {
                 panelShortcutOwned = true;
                 if (panelMinimized) {
                     panelMinimized = false;
                 }
+                focusProjects=true;
                 if (!panelOpen.exchange(true)) EW_DEBUG_LOG("earthworks  planning panel opened with Ctrl+comma");
                 return TRUE;
             }
@@ -461,17 +477,18 @@ LRESULT CALLBACK WindowProc(HWND window,UINT message,WPARAM wParam,LPARAM lParam
     // The render pass normally updates keyboardCapture after drawing the
     // widgets. Set it here too, before the game can poll C3D_INPUT for this
     // key, to cover the first key typed immediately after focusing a field.
-    if(panelOpen && ImGui::GetIO().WantTextInput) keyboardCapture=true;
+    if(PlanningWindowOpen() && ImGui::GetIO().WantTextInput) keyboardCapture=true;
     const bool mousePositionMessage=message==WM_LBUTTONDOWN||message==WM_LBUTTONUP||message==WM_LBUTTONDBLCLK||message==WM_MOUSEMOVE;
     NativeUiOcclusionInfo nativeUiInfo{};
     const bool nativeUiOccluded=mousePositionMessage
         &&NativeUiOccludes(static_cast<float>(GET_X_LPARAM(lParam)),static_cast<float>(GET_Y_LPARAM(lParam)),&nativeUiInfo);
-    const bool launcherHit = mousePositionMessage && Hit(launcherRect, lParam);
+    const bool launcherOrWarningHit = mousePositionMessage &&
+        (Hit(launcherRect, lParam) || (warningRectValid && Hit(warningRect, lParam)));
     const auto& inputSnapshot=ReadSnapshot();
     const bool drawingNewSite=inputSnapshot.creatingSite&&inputSnapshot.mode==PickMode::DrawSite;
     const bool wheelMessage=message==WM_MOUSEWHEEL||message==WM_MOUSEHWHEEL;
     bool wheelOverEarthworksTable=false;
-    if(wheelMessage&&panelOpen) {
+    if(wheelMessage&&PlanningWindowOpen()) {
         POINT cursor{GET_X_LPARAM(lParam),GET_Y_LPARAM(lParam)};
         if(ScreenToClient(window,&cursor)) {
             RECT client{};GetClientRect(window,&client);
@@ -499,7 +516,7 @@ LRESULT CALLBACK WindowProc(HWND window,UINT message,WPARAM wParam,LPARAM lParam
     if(wheelMessage) {
         rotationWheelCaptureUntilMs.store(0,std::memory_order_release);
         if(message==WM_MOUSEWHEEL&&GET_WHEEL_DELTA_WPARAM(wParam)!=0
-            &&panelOpen&&inputSnapshot.ready&&inputSnapshot.cursorValid
+            &&!popupRectValid&&PlanningWindowOpen()&&inputSnapshot.ready&&inputSnapshot.cursorValid
             &&!inputSnapshot.terrainMismatchWarning&&RotationModifierDown()
             &&GetForegroundWindow()==window&&!wheelOverEarthworksTable&&!GeometryDragPending()) {
             POINT cursor{GET_X_LPARAM(lParam),GET_Y_LPARAM(lParam)};
@@ -534,7 +551,7 @@ LRESULT CALLBACK WindowProc(HWND window,UINT message,WPARAM wParam,LPARAM lParam
     // While Free draw is armed, nearby draft vertices are not selection
     // targets: every map click must reach Action::Pick so it can append the
     // cursor's (possibly grid-snapped) point or close at the first vertex.
-    if(mousePositionMessage&&!launcherHit&&!nativeUiOccluded&&!drawingNewSite&&inputSnapshot.mode!=PickMode::BlueprintReference&&inputSnapshot.mode!=PickMode::SectionReference&&!DimensionsUiHit(lParam)) {
+    if(mousePositionMessage&&!popupRectValid&&!launcherOrWarningHit&&!nativeUiOccluded&&!drawingNewSite&&inputSnapshot.mode!=PickMode::BlueprintReference&&inputSnapshot.mode!=PickMode::SectionReference&&!DimensionsUiHit(lParam)) {
         RECT client{};GetClientRect(window,&client);
         const ImVec2 display=ImGui::GetIO().DisplaySize;
         const float scaleX=client.right>0?display.x/static_cast<float>(client.right):1.0f;
@@ -545,7 +562,7 @@ LRESULT CALLBACK WindowProc(HWND window,UINT message,WPARAM wParam,LPARAM lParam
     const bool shiftDown=(GetKeyState(VK_SHIFT)&0x8000)!=0;
     bool edgeInsertHandled=false,clickedSiteEdge=false;
     SiteEdgePreview clickedEdge{};
-    if(message==WM_LBUTTONDOWN&&!launcherHit&&!nativeUiOccluded&&!drawingNewSite&&handleIndex>=MaxSitePoints&&!DimensionsUiHit(lParam)&&GetForegroundWindow()==gameWindow) {
+    if(message==WM_LBUTTONDOWN&&!popupRectValid&&!launcherOrWarningHit&&!nativeUiOccluded&&!drawingNewSite&&handleIndex>=MaxSitePoints&&!DimensionsUiHit(lParam)&&GetForegroundWindow()==gameWindow) {
         const auto& snapshot=inputSnapshot;
         clickedSiteEdge=FindSiteEdgeAtScreen(snapshot,static_cast<float>(GET_X_LPARAM(lParam)),static_cast<float>(GET_Y_LPARAM(lParam)),&clickedEdge);
         if(clickedSiteEdge&&!shiftDown) {
@@ -554,13 +571,12 @@ LRESULT CALLBACK WindowProc(HWND window,UINT message,WPARAM wParam,LPARAM lParam
         }
     }
     bool startedWholeSiteDrag=false;
-    if(message==WM_LBUTTONDOWN&&!nativeUiOccluded&&!drawingNewSite&&!edgeInsertHandled&&handleIndex>=MaxSitePoints
+    if(message==WM_LBUTTONDOWN&&!popupRectValid&&!nativeUiOccluded&&!drawingNewSite&&!edgeInsertHandled&&handleIndex>=MaxSitePoints
         &&GetForegroundWindow()==gameWindow&&shiftDown) {
         const auto& snapshot=inputSnapshot;
         const bool editable=snapshot.siteEditorOpen&&snapshot.mode==PickMode::None&&snapshot.editorPlan.complete
             &&(snapshot.creatingSite||(CursorSiteVisible(snapshot,snapshot.editingSiteId)&&snapshot.projectStatus!=ProjectStatus::Completed));
-        const bool uiHit=launcherHit||(panelRectValid&&Hit(panelRect,lParam))||(settingsRectValid&&Hit(settingsRect,lParam))||(popupRectValid&&Hit(popupRect,lParam))
-            ||(warningRectValid&&Hit(warningRect,lParam))||(editorRectValid&&Hit(editorRect,lParam))||DimensionsUiHit(lParam);
+        const bool uiHit=CursorOverEarthworksUi(lParam);
         if(editable&&!uiHit&&WorldHit(lParam)&&snapshot.cursorValid
             &&(snapshot.editorPlan.Contains(snapshot.cursor.x,snapshot.cursor.z)||clickedSiteEdge)) {
             draggingWholeSiteButtonHeld=true;draggingWholeSiteMoved=false;dragWholeSiteCommitPending=false;
@@ -568,21 +584,34 @@ LRESULT CALLBACK WindowProc(HWND window,UINT message,WPARAM wParam,LPARAM lParam
             dragWholeSiteCursor=snapshot.cursor;dragWholeSiteDelta={};startedWholeSiteDrag=true;
         }
     }
-    bool over=launcherHit||(panelRectValid&&Hit(panelRect,lParam))||(settingsRectValid&&Hit(settingsRect,lParam))||(popupRectValid&&Hit(popupRect,lParam))||(warningRectValid&&Hit(warningRect,lParam))||(editorRectValid&&Hit(editorRect,lParam))||DimensionsUiHit(lParam)||handleIndex<MaxSitePoints||edgeInsertHandled||draggingSitePointButtonHeld||draggingWholeSiteButtonHeld||startedWholeSiteDrag;
+    bool over=launcherOrWarningHit||(panelRectValid&&Hit(panelRect,lParam))||(settingsRectValid&&Hit(settingsRect,lParam))||(popupRectValid&&Hit(popupRect,lParam))||(editorRectValid&&Hit(editorRect,lParam))||DimensionsUiHit(lParam)||handleIndex<MaxSitePoints||edgeInsertHandled||draggingSitePointButtonHeld||draggingWholeSiteButtonHeld||startedWholeSiteDrag;
     if (message == WM_KILLFOCUS) { rotationWheelCaptureUntilMs.store(0,std::memory_order_release);mouseCapture=false; keyboardCapture=false; leftRelease=false; draggingWholeSiteButtonHeld=false;draggingWholeSiteMoved=false;dragWholeSiteCommitPending=false;escapeKeyDown=false; escapeOwned=false; escapeCapture=false; if(systemCursorHiddenForPanel&&cursorToRestore)SetCursor(cursorToRestore);systemCursorHiddenForPanel=false;cursorToRestore=nullptr; }
     bool escapeMessage=false;
     if(message==WM_KEYDOWN && wParam==VK_ESCAPE) {
         if(!escapeKeyDown) {
             escapeKeyDown=true;
-            if(panelOpen) {
+            if(extenderNotice.visible && warningRectValid) {
                 escapeOwned=true;
                 escapeCapture=true;
-                if(areaPickCapture) { mapPickCapture=false;areaPickCapture=false;pickCancelledByEscape=true; Send(Action::CancelPick); }
+                extenderNotice.visible=false;
+            } else if(PlanningWindowOpen()) {
+                escapeOwned=true;
+                escapeCapture=true;
+                // A popup owns the entire key press, including when a draft is paused.
+                if(popupRectValid||gui->OpenPopupStack.Size) {
+                    dismissProjectDialog=popupRectValid&&gui->OpenPopupStack.Size<=1;
+                }
+                else if(areaPickCapture) { mapPickCapture=false;areaPickCapture=false;pickCancelledByEscape=true; Send(Action::CancelPick); }
                 else if(sectionOpen){sectionOpen=false;sectionRectValid=false;}
-                else if(blueprintOpen){blueprintOpen=false;blueprintRectValid=false;}
+                else if(panelOpen&&!settingsOpen&&gui->NavWindow
+                    &&gui->NavWindow->RootWindow==ImGui::FindWindowByName("##EarthworksPanel")) {
+                    panelOpen=false;panelRectValid=false;keyboardCapture=false;
+                }
+                else if(blueprintOpen)CloseBlueprintLibrary();
                 else if(dimensionsOpen){dimensionsOpen=false;dimensionsRectValid=false;dimensionsPopupRectValid=false;}
                 else if(settingsOpen) { settingsOpen=false;settingsRectValid=false; }
-                else { panelOpen=false; panelRectValid=false;settingsRectValid=false; keyboardCapture=false; pickCancelledByEscape=false;Send(Action::CloseSiteEditor);EW_DEBUG_LOG("earthworks  planning panel closed with Escape"); }
+                else if(editorRectValid) { keyboardCapture=false;Send(Action::CloseSiteEditor); }
+                else { panelOpen=false; panelRectValid=false;settingsRectValid=false; keyboardCapture=false; pickCancelledByEscape=false;EW_DEBUG_LOG("earthworks  planning panel closed with Escape"); }
             }
         }
         escapeMessage=escapeOwned;
@@ -604,7 +633,7 @@ LRESULT CALLBACK WindowProc(HWND window,UINT message,WPARAM wParam,LPARAM lParam
             draggingSitePoint=static_cast<unsigned>(MaxSitePoints);
             draggingSitePointMoved=false;
             draggingSitePointButtonHeld=false;
-            Send(Action::Pick);
+            SendPickCommand(Action::Pick,snapshot);
         } else {
         const uint32_t pointBit=1u<<handleIndex;
         const bool wasSoleSelected=!shiftDown&&snapshot.selectedSitePoint==handleIndex&&snapshot.selectedSitePointsMask==pointBit;
@@ -672,7 +701,7 @@ LRESULT CALLBACK WindowProc(HWND window,UINT message,WPARAM wParam,LPARAM lParam
             if(!SitePointMoveAllowed(snapshot))SetInteractiveSitePreview(0,nullptr);
         }
     }
-    if(message==WM_LBUTTONDOWN&&!launcherHit&&panelOpen&&editorRectValid&&!editorWasDragged.load()&&GetForegroundWindow()==gameWindow) {
+    if(message==WM_LBUTTONDOWN&&!popupRectValid&&!launcherOrWarningHit&&!nativeUiOccluded&&editorRectValid&&!editorWasDragged.load()&&GetForegroundWindow()==gameWindow) {
         const auto& snapshot=ReadSnapshot();
         if(snapshot.siteEditorOpen&&!snapshot.creatingSite&&snapshot.mode==PickMode::None) {
             const bool insidePanel=(panelRectValid&&Hit(panelRect,lParam))||(settingsRectValid&&Hit(settingsRect,lParam))||(popupRectValid&&Hit(popupRect,lParam));
@@ -682,7 +711,7 @@ LRESULT CALLBACK WindowProc(HWND window,UINT message,WPARAM wParam,LPARAM lParam
         }
     }
     const bool mapPick = mapPickCapture && !nativeUiOccluded && !over && WorldHit(lParam);
-    const bool leftOwned = mouseCapture || leftRelease || over || mapPick;
+    const bool leftOwned = popupRectValid || mouseCapture || leftRelease || over || mapPick;
     const bool leftClickMessage=message==WM_LBUTTONDOWN||message==WM_LBUTTONDBLCLK;
 #if defined(EARTHWORKS_DEVELOPER_UI)
     if(BoundaryDebugEnabled()&&leftClickMessage&&drawingNewSite&&host&&host->log) {
@@ -695,7 +724,7 @@ LRESULT CALLBACK WindowProc(HWND window,UINT message,WPARAM wParam,LPARAM lParam
 #endif
     if (leftClickMessage && leftOwned) {
         leftRelease = true;
-        if (mapPick && GetForegroundWindow() == gameWindow&&handleIndex>=MaxSitePoints) Send(Action::Pick);
+        if (mapPick && GetForegroundWindow() == gameWindow&&handleIndex>=MaxSitePoints) SendPickCommand(Action::Pick,inputSnapshot);
     }
     if (message == WM_LBUTTONUP) leftRelease = false;
     const bool otherMouse = message == WM_RBUTTONDOWN || message == WM_RBUTTONUP || message == WM_RBUTTONDBLCLK
@@ -830,7 +859,7 @@ unsigned SitePointHandleAt(float x,float y)
 }
 unsigned HoveredSiteMapPoint(const Snapshot& s)
 {
-    if(!panelOpen||!s.siteEditorOpen||!s.cameraValid)return MaxSitePoints;
+    if(!s.siteEditorOpen||!s.cameraValid)return MaxSitePoints;
     const ImVec2 mouse=ImGui::GetIO().MousePos;
     if(!std::isfinite(mouse.x)||!std::isfinite(mouse.y)||mouse.x<0.0f||mouse.y<0.0f
         ||(panelRectValid&&mouse.x>=panelRect.left&&mouse.x<panelRect.right&&mouse.y>=panelRect.top&&mouse.y<panelRect.bottom)
@@ -892,7 +921,7 @@ bool BuildTranslatedSitePlan(const Plan& source,Point delta,Plan* output)
 }
 void DrawSlopeLabels(const Snapshot& s,const Plan& plan)
 {
-    if(!showSlopeOnGrid||!panelOpen||plan.pointCount>MaxSitePoints)return;
+    if(!showSlopeOnGrid||(!panelOpen&&!s.siteEditorOpen)||plan.pointCount>MaxSitePoints)return;
     auto* draw=ImGui::GetBackgroundDrawList();
     const auto display=ImGui::GetIO().DisplaySize;
     std::array<ImVec4,MaxSitePoints> placed{};unsigned placedCount=0;
@@ -981,6 +1010,7 @@ void DrawPreview(const Snapshot& s)
         DrawSitePointHandles(s,editorPlan);
         DrawSiteEdgeInsertionPreview(s);
     }
+    if(s.creatingSite&&!s.siteEditorOpen)return;
     const auto& p=livePlan&&liveSiteId==0?*livePlan:s.plan;
     if (!p.first) return;
     if (!p.complete) {
@@ -989,7 +1019,7 @@ void DrawPreview(const Snapshot& s)
             ImVec2 screen{};if(Project(s,p.points[i],&screen))ImGui::GetBackgroundDrawList()->AddCircleFilled(screen,4.5f,HighContrastColors()?IM_COL32(255,105,0,255):IM_COL32(255,235,135,235),12);
             if(i+1<p.pointCount)Line(s,p.points[i],p.points[i+1],FillWireColor(),2.0f);
         }
-        if(panelOpen&&s.cursorValid&&s.mode==PickMode::DrawSite&&p.pointCount) {
+        if(s.siteEditorOpen&&s.cursorValid&&s.mode==PickMode::DrawSite&&p.pointCount) {
             const Point drawingCursor=SiteDrawingCursor(s);
             if(s.shapeMode!=SiteShapeMode::FreeDraw&&p.pointCount==1) {
                 Point corners[4]{};BuildTwoCornerShape(p.points[0],drawingCursor,s.shapeMode,corners);
@@ -1057,6 +1087,29 @@ void DrawTerrainMismatchWarning(const Snapshot& s,ImVec2 display)
         if (ImGui::Button(localization::Label("Load Sites anyway").c_str())) Send(Action::LoadMismatchedSites);
         if(ImGui::GetItemRectMax().x+ImGui::GetStyle().ItemSpacing.x+ImGui::CalcTextSize(localization::Tr("Discard old Earthworks data")).x+2.0f*ImGui::GetStyle().FramePadding.x<=ImGui::GetWindowPos().x+width-ImGui::GetStyle().WindowPadding.x)ImGui::SameLine();
         if (ImGui::Button(localization::Label("Discard old Earthworks data").c_str())) Send(Action::DiscardMismatchedSites);
+        RememberRect(&warningRect);
+        warningRectValid=true;
+    }
+    ImGui::End();
+}
+
+void DrawExtenderNotice(ImVec2 display)
+{
+    const float width=std::min(530.0f,std::max(160.0f,display.x-20.0f));
+    ImGui::SetNextWindowPos({display.x*0.5f,display.y*0.5f},ImGuiCond_Always,{0.5f,0.5f});
+    ImGui::SetNextWindowSize({width,0.0f},ImGuiCond_Always);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding,{16.0f,14.0f});
+    ImGui::PushStyleColor(ImGuiCol_TitleBgActive,ImGui::GetStyleColorVec4(ImGuiCol_TitleBg));
+    ImGui::PushStyleColor(ImGuiCol_Text,{1,1,1,1});
+    const bool draw=ImGui::Begin(localization::Label("Earthworks | Terrain tools").c_str(),&extenderNotice.visible,
+        ImGuiWindowFlags_AlwaysAutoResize|ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoCollapse|ImGuiWindowFlags_NoSavedSettings);
+    ImGui::PopStyleColor(2);
+    ImGui::PopStyleVar();
+    if(draw) {
+        ImGui::TextWrapped("%s",localization::Tr("terrainTools.extenderUnavailable"));
+        ImGui::Spacing();
+        ImGui::SetCursorPosX((width-110.0f)*0.5f);
+        if(ImGui::Button(localization::Label("OK").c_str(),{110.0f,34.0f}))extenderNotice.visible=false;
         RememberRect(&warningRect);
         warningRectValid=true;
     }
@@ -1324,7 +1377,8 @@ void DrawLauncher(const Snapshot& snapshot, ImVec2 display)
     static bool gripHeld = false;
     static bool positionChanged = false;
     launcherRect = {};
-    if (!snapshot.ready || snapshot.terrainMismatchWarning || display.x < 1.0f || display.y < 1.0f) {
+    if (terrainTools::menuState==terrainTools::MenuState::Verified ||
+        !snapshot.ready || snapshot.terrainMismatchWarning || display.x < 1.0f || display.y < 1.0f) {
         if (positionChanged) SaveGlobalSettings();
         gripHeld = positionChanged = false;
         return;
@@ -1416,6 +1470,19 @@ void DrawLauncher(const Snapshot& snapshot, ImVec2 display)
     ImGui::PopStyleVar(3);
 }
 
+bool BeginProjectDialog(const char* title)
+{
+    if(!ImGui::BeginPopupModal(localization::Label(title).c_str(),nullptr,ImGuiWindowFlags_AlwaysAutoResize))return false;
+    if(dismissProjectDialog) {
+        ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+        return false;
+    }
+    RememberRect(&popupRect);
+    popupRectValid=true;
+    return true;
+}
+void DrawProjectsPanel(const Snapshot& s, ImVec2 display);
 void DrawInterface(const Snapshot& s)
 {
     targetHeightEditing = false;
@@ -1428,13 +1495,12 @@ void DrawInterface(const Snapshot& s)
     sitePointListRectValid=false;
     rampBodyRectValid=false;projectBodyRectValid=false;settingsBodyRectValid=false;dimensionsRectValid=false;dimensionsPopupRectValid=false;blueprintRectValid=false;sectionRectValid=false;sectionOtherPreviewValid=false;sectionDirectionFrom=0;sectionDirectionToward=1;
     const uint64_t dimensionSite=s.creatingSite?0:s.editingSiteId;
-    if(!s.siteEditorOpen||!panelOpen||!s.ready||s.generation!=dimensionsGeneration||dimensionSite!=dimensionsSite||s.selectedNamedProjectId!=dimensionsProject){
+    if(!s.siteEditorOpen||!s.ready||s.generation!=dimensionsGeneration||dimensionSite!=dimensionsSite||s.selectedNamedProjectId!=dimensionsProject){
         sectionOpen=false;sectionMinimized=false;dimensionsOpen=false;dimensionsMinimized=false;rotationPivot=precision_dimensions::CenterPivot;
         dimensionsGeneration=s.generation;dimensionsSite=dimensionSite;dimensionsProject=s.selectedNamedProjectId;
     }
     if(!s.canApplyUniformRamp)dimensionsOpen=false;
     EnsureLayout();
-    frameGeneration=s.generation;
     SetWinterWireframeMode(HighContrastColors());
     if (!s.ready || s.terrainMismatchWarning) {
         panelOpen=false;
@@ -1450,9 +1516,31 @@ void DrawInterface(const Snapshot& s)
         Line(s,{p.x,p.y,p.z},{p.x,p.y+12,p.z},colour,3);
     }
     const auto display=ImGui::GetIO().DisplaySize;
-    if (!s.ready) {CloseSection(s);panelRectValid=false;settingsRectValid=false;popupRectValid=false;editorRectValid=false;return;}
+    const bool mainMenuDrawn=TakeMainMenuDraw() && display.x>0 && display.y>0;
+    const bool noticeWasVisible=extenderNotice.visible;
+    extenderNotice.Update(terrainTools::extenderUnavailable,s.ready,mainMenuDrawn);
+    if (!s.ready) {
+        CloseSection(s);
+        if(extenderNotice.visible) {
+            if(!noticeWasVisible) host->log("earthworks  main menu detected. Showing Vanilla UI Extender notice.");
+            DrawExtenderNotice(display);
+        }
+        return;
+    }
     if (s.terrainMismatchWarning) {CloseSection(s);DrawTerrainMismatchWarning(s,display);return;}
-    if (!panelOpen) {CloseSection(s);panelRectValid=false;settingsRectValid=false;settingsOpen=false;popupRectValid=false;editorRectValid=false;DrawFacilityAssignmentWarning(s,display);return;}
+    if (panelOpen) DrawProjectsPanel(s,display);
+    if (!panelOpen) {panelRectValid=false;settingsRectValid=false;settingsOpen=false;popupRectValid=false;}
+    DrawSettingsPanel(display);
+    DrawSiteEditor(s,display);
+    DrawDimensionsEditor(s,display);
+    DrawBlueprintLibrary(s,display);
+    DrawSectionEditor(s,display);
+    if(s.facilityAssignmentWarning) DrawFacilityAssignmentWarning(s,display);
+}
+
+void DrawProjectsPanel(const Snapshot& s, ImVec2 display)
+{
+    if(focusProjects){ImGui::SetNextWindowFocus();focusProjects=false;}
     constexpr float headerHeight=56.0f;
     const bool collapsedThisFrame=ui_layout::Collapsed(panelMinimized,placementWindowsMinimized);
     const auto projectLayout=ui_layout::FitPlacement(layoutPreferences.projects,display.x,display.y,true,panelMinimized,placementWindowsMinimized);
@@ -1488,13 +1576,13 @@ void DrawInterface(const Snapshot& s)
     ImGui::PopStyleVar(2);
     ImGui::PopStyleColor(4);
     if(!open) {
-        panelOpen=false;settingsOpen=false; mapPickCapture=false;areaPickCapture=false;leftRelease=true; panelRectValid=false;settingsRectValid=false;editorRectValid=false;Send(Action::CloseSiteEditor);
+        panelOpen=false;leftRelease=true;
         ImGui::End();
-        EW_DEBUG_LOG("earthworks  planning panel closed; native left clicks released after button up");
+        EW_DEBUG_LOG("earthworks  Projects window closed");
         return;
     }
     if(collapsedThisFrame || panelMinimized) {
-        RememberRect(&panelRect); panelRectValid=true; ImGui::End();DrawSettingsPanel(display);DrawSiteEditor(s,display);DrawDimensionsEditor(s,display);DrawBlueprintLibrary(s,display);DrawSectionEditor(s,display);return;
+        RememberRect(&panelRect); panelRectValid=true; ImGui::End();return;
     }
     ImGui::SetCursorScreenPos({panelPos.x+ImGui::GetStyle().WindowPadding.x,panelPos.y+headerHeight+ImGui::GetStyle().WindowPadding.y});
     ImGui::PushStyleColor(ImGuiCol_ChildBg,{0,0,0,0});
@@ -1554,16 +1642,14 @@ void DrawInterface(const Snapshot& s)
             ImGui::EndDisabled();
             SameLineIfFits(InfoIconDiameter());GameIconButton("##ProjectBlueprintHelp",nullptr,"i##ProjectBlueprintHelp",localization::Tr("Blueprint Library\nOpen saved Site and Project blueprints. Reuse them across maps and savegames or share files with other players.\n\nDuplicate Project\nCreate an independent copy of the complete Project and preserve the relative positions of all Sites.\n\nSave as Blueprint\nSave the Project as a reusable file. Work progress, vehicles and assigned facilities are not copied."));
 
-            if(ImGui::BeginPopupModal(localization::Label("Project name").c_str(),nullptr,ImGuiWindowFlags_AlwaysAutoResize)) {
-                RememberRect(&popupRect);popupRectValid=true;
+            if(BeginProjectDialog("Project name")) {
                 ImGui::Text("%s",renameAction==Action::CreateNamedProject?localization::Tr("Create Project"):localization::Tr("Rename Project"));
                 ImGui::SetNextItemWidth(300);ImGui::InputText(localization::Label("Name").c_str(),nameBuffer,sizeof(nameBuffer));nameTextEditing|=ImGui::IsItemActive();
                 if(ImGui::Button(localization::Label("Save").c_str())) {SendProjectText(renameAction,renameTarget,nameBuffer);ImGui::CloseCurrentPopup();}
                 ImGui::SameLine();if(ImGui::Button(localization::Label("Cancel").c_str()))ImGui::CloseCurrentPopup();
                 ImGui::EndPopup();
             }
-            if(ImGui::BeginPopupModal(localization::Label("Delete Project").c_str(),nullptr,ImGuiWindowFlags_AlwaysAutoResize)) {
-                RememberRect(&popupRect);popupRectValid=true;
+            if(BeginProjectDialog("Delete Project")) {
                 ImGui::TextWrapped("%s",localization::Tr("Delete this Project after you delete each Site with its X button."));
                 if(ImGui::Button(localization::Label("Delete").c_str())) {SendProject(Action::DeleteNamedProject,deleteTarget);ImGui::CloseCurrentPopup();}
                 ImGui::SameLine();if(ImGui::Button(localization::Label("Keep Project").c_str()))ImGui::CloseCurrentPopup();
@@ -1762,8 +1848,7 @@ void DrawInterface(const Snapshot& s)
                 ImGui::EndChild();
                 if(openSiteRenamePopup)ImGui::OpenPopup(localization::Label("Site name").c_str());
                 if(openSiteDeletePopup)ImGui::OpenPopup(localization::Label("Delete Site").c_str());
-                if(ImGui::BeginPopupModal(localization::Label("Delete Site").c_str(),nullptr,ImGuiWindowFlags_AlwaysAutoResize)) {
-                    RememberRect(&popupRect);popupRectValid=true;
+                if(BeginProjectDialog("Delete Site")) {
                     ImGui::TextWrapped("%s",localization::Tr("Delete this Site? Terrain changes already made will be kept."));
                     if(ImGui::Button(localization::Label("Delete Site").c_str())) {SendProject(Action::RemoveProject,deleteSiteTarget);deleteSiteTarget=0;ImGui::CloseCurrentPopup();}
                     ImGui::SameLine();if(ImGui::Button(localization::Label("Keep Site").c_str())) {deleteSiteTarget=0;ImGui::CloseCurrentPopup();}
@@ -1842,8 +1927,7 @@ void DrawInterface(const Snapshot& s)
                 if(s.facilityListTruncated)ImGui::TextDisabled(localization::Tr("Showing the first %u facilities."),WorldEarthworksFacilities);
                 else if(!s.facilityCandidateCount)ImGui::TextDisabled("%s",localization::Tr("No existing Earthworks facilities found in this republic."));
             }
-            if(ImGui::BeginPopupModal(localization::Label("Site name").c_str(),nullptr,ImGuiWindowFlags_AlwaysAutoResize)) {
-                RememberRect(&popupRect);popupRectValid=true;
+            if(BeginProjectDialog("Site name")) {
                 ImGui::Text("%s",localization::Tr("Rename Site"));ImGui::SetNextItemWidth(300);ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,{8.0f,6.0f});ImGui::InputText(localization::Label("Name").c_str(),nameBuffer,sizeof(nameBuffer));ImGui::PopStyleVar();nameTextEditing|=ImGui::IsItemActive();
                 if(ImGui::Button(localization::Label("Save").c_str())) {SendProjectText(Action::RenameSite,renameTarget,nameBuffer);ImGui::CloseCurrentPopup();}
                 ImGui::SameLine();if(ImGui::Button(localization::Label("Cancel").c_str()))ImGui::CloseCurrentPopup();ImGui::EndPopup();
@@ -1903,12 +1987,11 @@ void DrawInterface(const Snapshot& s)
         ImGui::EndTabBar();
     }
     ImGui::PopStyleColor(6);
-    if (ImGui::Button(localization::Label("Close planning").c_str(),{ImGui::GetContentRegionAvail().x,32})) {
-        panelOpen=false;mapPickCapture=false;areaPickCapture=false;leftRelease=true;panelRectValid=false;editorRectValid=false;Send(Action::CloseSiteEditor);
+    if (ImGui::Button(localization::Label("Close Projects").c_str(),{ImGui::GetContentRegionAvail().x,32})) {
+        panelOpen=false;leftRelease=true;
     }
     ImGui::EndChild();
-    RememberRect(&panelRect); panelRectValid=panelOpen; ImGui::End();DrawSettingsPanel(display);DrawSiteEditor(s,display);DrawDimensionsEditor(s,display);DrawBlueprintLibrary(s,display);DrawSectionEditor(s,display);
-    DrawFacilityAssignmentWarning(s,display);
+    RememberRect(&panelRect); panelRectValid=panelOpen; ImGui::End();
 }
 struct Diagram {
     ImVec2 origin,size;
@@ -2098,7 +2181,7 @@ void DrawDimensionsEditor(const Snapshot& s,ImVec2 display)
     static uint64_t previousGeneration=~uint64_t{0},previousProject=~uint64_t{0},previousSite=~uint64_t{0},previousRevision=~uint64_t{0};
     static unsigned anchor=0;
     static double length=0,width=0,heading=0,delta=0;
-    if(!panelOpen||!dimensionsOpen||!s.siteEditorOpen||!s.canApplyUniformRamp||!s.editorPlan.complete){wasOpen=false;dimensionsRectValid=false;dimensionsPopupRectValid=false;return;}
+    if(!dimensionsOpen||!s.siteEditorOpen||!s.canApplyUniformRamp||!s.editorPlan.complete){wasOpen=false;dimensionsRectValid=false;dimensionsPopupRectValid=false;return;}
     const Plan& plan=s.editorPlan;
     const uint64_t site=s.creatingSite?0:s.editingSiteId;
     const bool contextChanged=previousGeneration!=s.generation||previousProject!=s.selectedNamedProjectId||previousSite!=site||previousOpenSerial!=dimensionsOpenSerial;
@@ -2206,7 +2289,7 @@ void DrawSiteEditor(const Snapshot& s,ImVec2 display)
     static char renameBuffer[MaxSavedNameBytes+1]{};
     static char draftNameBuffer[MaxSavedNameBytes+1]{};
     static bool draftNameWasActive=false;
-    static bool renameEditing=false,editorMinimized=false;
+    static bool renameEditing=false;
     static bool slopeEditorExpanded=false,slopeInDegrees=false;
     static bool rampSelected=false,rampDegrees=false;
     static bool rampInitialized=false;
@@ -2228,7 +2311,7 @@ void DrawSiteEditor(const Snapshot& s,ImVec2 display)
     static double slopeRequest=0.0;
     static uint64_t slopeEditorGeneration=~uint64_t{0},slopeEditorSite=~uint64_t{0},slopeEditorProject=~uint64_t{0};
     static uint64_t renameEditingSite=0;
-    if(!panelOpen||!s.siteEditorOpen||(!s.editorPlan.pointCount&&!s.creatingSite)) {
+    if(!s.siteEditorOpen||(!s.editorPlan.pointCount&&!s.creatingSite)) {
         editorRectValid=false;slopeEditorExpanded=false;rampSelected=false;rampInitialized=false;
         if(!s.siteEditorOpen)editorWasDragged=false;
         if(!s.creatingSite)draftNameWasActive=false;
@@ -2248,6 +2331,7 @@ void DrawSiteEditor(const Snapshot& s,ImVec2 display)
     const float groundMean=plan.ground.empty()?plan.target:static_cast<float>(groundTotal/static_cast<double>(plan.ground.size()));
     static uint64_t trackedSite=0;
     const uint64_t siteKey=s.creatingSite?~uint64_t{0}:s.editingSiteId;
+    if(s.creatingSite&&focusNewSite){ImGui::SetNextWindowFocus();editorMinimized=false;focusNewSite=false;}
     if(siteKey!=trackedSite){trackedSite=siteKey;editorMinimized=false;}
     const bool collapsed=ui_layout::Collapsed(editorMinimized,placementWindowsMinimized);
     const auto siteLayout=ui_layout::FitPlacement(layoutPreferences.editor,display.x,display.y,false,editorMinimized,placementWindowsMinimized,ui_layout::SiteMinimumWidth);
@@ -2318,6 +2402,7 @@ void DrawSiteEditor(const Snapshot& s,ImVec2 display)
     };
     if(s.creatingSite) {
         ImGui::TextUnformatted(localization::Tr("New Site draft"));
+        if(!panelOpen||panelMinimized)ImGui::TextWrapped("%s: %s",localization::Tr("Project"),s.projectContainerName);
         ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,{8.0f,6.0f});
         ImGui::SetNextItemWidth(std::max(1.0f,std::min(ImGui::GetContentRegionAvail().x*(2.0f/3.0f),ImGui::GetContentRegionAvail().x-ImGui::CalcTextSize(localization::Tr("Site name")).x-ImGui::GetStyle().ItemInnerSpacing.x)));
         if(ImGui::InputText(localization::Label("Site name").c_str(),draftNameBuffer,sizeof(draftNameBuffer)))
@@ -2808,7 +2893,7 @@ void DrawSiteEditor(const Snapshot& s,ImVec2 display)
     ImGui::SameLine();
     GameIconButton("##TargetHeightHelp",nullptr,"i",localization::Tr("Click −/+ to adjust by 1 m. Hold Ctrl for 10 m.\nHold Shift while clicking −/+ to adjust every point in the shape.\nShift-click points to toggle them in the selection.\nHeight entry and map sampling affect selected points; −/+ preserve their height differences."),{heightControlHeight,heightControlHeight});
     SameLineIfFits(std::max(128.0f,LocalizedButtonWidth("Sample selected"))+heightControlHeight+ImGui::GetStyle().ItemSpacing.x);
-    if(ImGui::Button(localization::Label("Sample selected").c_str(),{std::max(128.0f,ImGui::CalcTextSize(localization::Tr("Sample selected")).x+2.0f*ImGui::GetStyle().FramePadding.x),heightControlHeight}))Send(Action::SampleSiteTarget);
+    if(ImGui::Button(localization::Label("Sample selected").c_str(),{std::max(128.0f,ImGui::CalcTextSize(localization::Tr("Sample selected")).x+2.0f*ImGui::GetStyle().FramePadding.x),heightControlHeight}))SendPickCommand(Action::SampleSiteTarget,s);
     ImGui::EndDisabled();ImGui::SameLine();
     GameIconButton("##SampleSelectedHelp",nullptr,"i##SampleSelectedHelp",localization::Tr("Select one or more planning points, click Sample selected, then click the terrain to sample its height.\nAll selected points receive that height as their target height.\nOnly the terrain height is sampled, not the shape or geometry of the Site.\nSampling changes the plan, not the terrain. Active earthworks are paused for editing."),{heightControlHeight,heightControlHeight});
     ImGui::PopStyleVar();
@@ -3191,7 +3276,7 @@ bool Initialize(IDXGISwapChain* swap)
     gameChain=swap;
     gameUnderlayInstalled=InstallGameUnderlay(host);
     host->log("earthworks  native UI terrain underlay %s",gameUnderlayInstalled?"installed":"unavailable; using foreground fallback");
-    host->log("earthworks  overlay initialized hwnd=%p; on-screen Earthworks button only",gameWindow);
+    host->log("earthworks  overlay initialized hwnd=%p",gameWindow);
     return true;
 }
 void Render(IDXGISwapChain* swap)
@@ -3206,7 +3291,38 @@ void Render(IDXGISwapChain* swap)
     const auto& io=ImGui::GetIO();
     const auto& snapshot=ReadSnapshot();
     ConsumeBlueprintResults(snapshot);
-    placementWindowsMinimized=ui_layout::PlacementCollapse(panelOpen,snapshot.ready&&!snapshot.terrainMismatchWarning,snapshot.mode==PickMode::BlueprintReference,static_cast<bool>(snapshot.blueprintPreview));
+    const bool ready=snapshot.ready&&!snapshot.terrainMismatchWarning;
+    const bool sameWorld=frameGeneration==snapshot.generation;
+    if(!ready||!sameWorld){
+        blueprintOpen=false;
+        focusProjects=focusNewSite=focusLibrary=false;
+    }
+    frameGeneration=snapshot.generation;
+    // The game must receive the release of its menu click.
+    const auto request=terrainTools::TakeRequest(ready&&sameWorld&&!popupRectValid,io.MouseDown[0],snapshot.selectedNamedProjectId!=0);
+    switch(request) {
+    case terrainTools::Request::NewSite: {
+        const auto action=terrainTools::DraftButton(snapshot.siteEditorOpen,snapshot.creatingSite,editorMinimized);
+        focusNewSite=action!=terrainTools::DraftAction::Hide;
+        if(action==terrainTools::DraftAction::Hide)Send(Action::HideSiteDraft);
+        if(action==terrainTools::DraftAction::Open)Send(Action::NewSite);
+        break;
+    }
+    case terrainTools::Request::ShowProjects:
+    case terrainTools::Request::Projects:
+        panelOpen=!terrainTools::ShouldClose(request,panelOpen,panelMinimized);
+        panelMinimized=false;
+        focusProjects=panelOpen;
+        break;
+    case terrainTools::Request::Library:
+        if(terrainTools::ShouldClose(request,blueprintOpen,blueprintMinimized))CloseBlueprintLibrary();
+        else OpenBlueprintLibrary();
+        break;
+    case terrainTools::Request::None:
+        break;
+    }
+    const bool blueprintTool=blueprintUi.directDuplicate?snapshot.siteEditorOpen:blueprintOpen;
+    placementWindowsMinimized=ui_layout::PlacementCollapse(blueprintTool,ready,snapshot.mode==PickMode::BlueprintReference,static_cast<bool>(snapshot.blueprintPreview));
     ImGui::GetBackgroundDrawList()->PushClipRect({65,85},{io.DisplaySize.x,io.DisplaySize.y-90},true);
     previewLinesUnderlay=gameUnderlayInstalled;
     DrawPreview(snapshot);
@@ -3216,7 +3332,9 @@ void Render(IDXGISwapChain* swap)
     DrawSectionMap(snapshot);
     ImGui::GetBackgroundDrawList()->PopClipRect();
     DrawInterface(snapshot);
+    dismissProjectDialog=false;
     DrawLauncher(snapshot, io.DisplaySize);
+    terrainTools::PublishWindows(ready,panelOpen,snapshot.siteEditorOpen,snapshot.creatingSite,blueprintOpen);
     if(layoutDirty&&!io.MouseDown[0])CommitLayout();
     // Persistent, non-interactive warning independent of panel selection/minimize.
     if(snapshot.ready&&snapshot.sharedWriterUncertain&&io.DisplaySize.x>40&&io.DisplaySize.y>80){
@@ -3229,7 +3347,7 @@ void Render(IDXGISwapChain* swap)
         draw->AddRectFilled(pos,{pos.x+width,pos.y+textSize.y+20.0f},IM_COL32(105,29,25,245),6.0f);
         draw->AddText(ImGui::GetFont(),ImGui::GetFontSize(),{pos.x+12.0f,pos.y+10.0f},IM_COL32(255,245,230,255),warningText,nullptr,wrap);
     }
-    if(placementWindowsMinimized&&panelOpen&&snapshot.blueprintRequest==snapshot.blueprintPreviewRequest
+    if(placementWindowsMinimized&&snapshot.blueprintRequest==snapshot.blueprintPreviewRequest
        &&snapshot.blueprintRequest!=0&&!snapshot.blueprintSuccess&&!snapshot.blueprintMessage.empty()){
         const float width=std::min(640.0f,io.DisplaySize.x-24.0f);
         if(width>24.0f){
@@ -3244,12 +3362,16 @@ void Render(IDXGISwapChain* swap)
     }
     DrawGameCursorArt();
     if(snapshot.mode==PickMode::None) pickCancelledByEscape=false;
-    const bool sitePick=!snapshot.siteEditorOpen&&CursorOnVisibleSite(snapshot);
-    areaPickCapture=panelOpen&&(!panelMinimized||placementWindowsMinimized)&&snapshot.mode!=PickMode::None&&!pickCancelledByEscape;
-    mapPickCapture=areaPickCapture||(!pickCancelledByEscape&&sitePick);
+    const bool canPick=ready&&!popupRectValid&&!pickCancelledByEscape;
+    const bool sitePick=canPick&&snapshot.mode==PickMode::None&&!snapshot.siteEditorOpen&&!snapshot.creatingSite&&CursorOnVisibleSite(snapshot);
+    const bool toolVisible=snapshot.mode==PickMode::BlueprintReference ? placementWindowsMinimized
+        : (snapshot.mode==PickMode::InspectBuilding||snapshot.mode==PickMode::Sample)
+            ? panelOpen&&!panelMinimized : snapshot.siteEditorOpen;
+    areaPickCapture=canPick&&toolVisible&&snapshot.mode!=PickMode::None;
+    mapPickCapture=areaPickCapture||sitePick;
     const bool focused=GetForegroundWindow()==gameWindow;
-    mouseCapture=focused && io.WantCaptureMouse && snapshot.ready;
-    keyboardCapture=focused && (targetHeightEditing||nameTextEditing||settingsDistanceEditing) && panelOpen;
+    mouseCapture=focused && io.WantCaptureMouse && (snapshot.ready || warningRectValid);
+    keyboardCapture=focused && (targetHeightEditing||nameTextEditing||settingsDistanceEditing) && PlanningWindowOpen();
     if (!(GetAsyncKeyState(VK_LBUTTON)&0x8000)) leftRelease=false;
     // Leave cursor shape and visibility entirely to the game window procedure.
     ImGui::GetIO().MouseDrawCursor=false;
@@ -3303,9 +3425,11 @@ HRESULT WINAPI CreateDevice(IDXGIAdapter* adapter,D3D_DRIVER_TYPE type,HMODULE s
     return hr;
 }
 }
-void StartOverlay()
+bool StartOverlay()
 {
-    if (!host->patchIat(host->engineModule,"d3d11.dll","D3D11CreateDeviceAndSwapChain",reinterpret_cast<void*>(CreateDevice),
-        reinterpret_cast<void**>(&originalCreate),"Earthworks graphics creation")) host->log("earthworks  graphics creation import hook failed");
+    if (host->patchIat(host->engineModule,"d3d11.dll","D3D11CreateDeviceAndSwapChain",reinterpret_cast<void*>(CreateDevice),
+        reinterpret_cast<void**>(&originalCreate),"Earthworks graphics creation")) return true;
+    host->log("earthworks  graphics creation import hook failed");
+    return false;
 }
 }

@@ -1,10 +1,12 @@
 #include <windows.h>
 #include <cstddef>
+#include <filesystem>
 #include "tesmio_api.h"
 #include "earthworks_version.h"
 #include "../runtime/runtime.h"
 #include "../runtime/native_building_language.h"
 #include "../core/user_settings.h"
+#include "terrain_tools_button.h"
 
 namespace {
 const TsmHost* g_host = nullptr;
@@ -31,6 +33,39 @@ LONG CALLBACK TraceFault(EXCEPTION_POINTERS* exception)
     return EXCEPTION_CONTINUE_SEARCH;
 }
 #endif
+
+// Optional. Without the service or the icon, only the launcher and Ctrl+comma open the panel.
+void RegisterTerrainToolsButtons()
+{
+    const TsmVanillaUIExtenderApi* api = nullptr;
+    if (g_host->structSize >= offsetof(TsmHost, consume) + sizeof(g_host->consume) && g_host->consume)
+        api = static_cast<const TsmVanillaUIExtenderApi*>(
+            g_host->consume(TSM_SERVICE_VANILLA_UI_EXTENDER, TSM_VANILLA_UI_EXTENDER_VERSION));
+    if (!ew::terrainTools::Available(api)) {
+        ew::terrainTools::extenderUnavailable = true;
+        g_host->log("earthworks  no Terrain tools buttons: Vanilla UI Extender 1.21 or later is unavailable. Use the Earthworks button or Ctrl+comma.");
+        return;
+    }
+    bool complete = true;
+    for (const auto& item : ew::terrainTools::buttons) {
+        if (const char* reason = ew::terrainTools::Register(*api, item)) {
+            complete = false;
+            g_host->log("earthworks  no Terrain tools button %s (%s): %s", item.id, item.icon, reason);
+        } else {
+            g_host->log("earthworks  Terrain tools button registered: %s", item.id);
+            if (!ew::terrainTools::RegisterIndicator(*api, item))
+                g_host->log("earthworks  no open indicator for %s. Check Vanilla UI Extender 1.26 and the active PNG.", item.id);
+        }
+    }
+    if (complete) {
+        ew::terrainTools::menuState = ew::terrainTools::MenuState::Pending;
+        // Older extenders use the ordinary load and world reset paths.
+        if (!ew::terrainTools::RegisterReset(*api))
+            g_host->log("earthworks  no menu reset callback. Checking Terrain tools on republic load.");
+    } else {
+        g_host->log("earthworks  incomplete Terrain tools registration. Keeping the Earthworks launcher.");
+    }
+}
 
 }
 
@@ -72,7 +107,7 @@ extern "C" __declspec(dllexport) int TsmPluginStart(void)
     if(ew::BoundaryDebugEnabled())AddVectoredExceptionHandler(0,TraceFault);
 #endif
     if (ew::InstallRuntime()) {
-        ew::StartOverlay();
+        if (ew::StartOverlay()) RegisterTerrainToolsButtons(); // No button without an overlay.
     } else {
         g_host->log("earthworks  native runtime unavailable; overlay disabled");
     }

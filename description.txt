@@ -1,82 +1,49 @@
-Plan and schedule terrain work as editable Sites inside named Projects. Preview terrain changes, set target heights at individual points, and assign Earthworks facilities to provide machine capacity. Plan platforms, embankments, cuttings, and terrain for roads and railways with precise planning tools.
+Plan terrain work for roads, railways and buildings. Preview a cutting, embankment or level platform before you send in the machines.
 
-[b]Supported languages:[/b] Deutsch (German), English (default), Русский (Russian).
+[b]Vanilla UI Extender is now required.[/b] [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3865934143]Subscribe to Vanilla UI Extender[/url] and enable it in TesmioLoader. Support without it is temporary.
 
-[h2]FEATURES[/h2]
+[h2]Terrain tools[/h2]
 [list]
-[*]Small, Medium, and Large Earthworks facilities with 4, 8, and 20 vehicle spaces.
-[*]Create multiple named Projects and manage several Sites in each Project.
-[*]Draw polygon, square, and rectangular Sites. Set or sample the target height at each point, then review the terrain preview and cut/fill estimates.
-[*]Start, pause, resume, and review terrain work from the Earthworks panel.
-[*]Save and reload Projects, Sites, facility assignments, and work progress.
-[*]View slopes in degrees and percent. Revise planning changes with Undo and Redo.
-[*][b]Dimensions Editor:[/b] Set exact length, width and heading for rectangular Sites, or rotate polygons.
-[*][b]Slope Editor:[/b] Set precise point slopes. Use the Grading Editor for leveling or sloping platforms. including mixed cut and fill along one edge.
-[*][b]Terrain Cross Section Editor:[/b] Compare existing and planned terrain along longitudinal, transverse or custom sections. Edit profile points or individual planning points.
-[*]Duplicate a saved Site directly on the map or duplicate an entire Project.
-[*][b]Blueprint Library:[/b] Save, preview, organise, import, export and share Site and Project templates across maps and saves.
-[*]Rotate editable Sites, direct copies and templates during placement with Ctrl + mouse wheel.
-[*]Persistent interface language selection, plus native facility names and descriptions.
+[*][b]Projects[/b] opens your list of Projects and Sites.
+[*][b]New Site[/b] starts a Site in the selected Project or opens your draft.
+[*][b]Blueprint Library[/b] lets you save, reuse and share plans.
+[/list]
+A green light shows which windows are open. Click a button again to close its window or restore a minimized window.
+
+[h2]Plan the work[/h2]
+[list]
+[*]Draw a polygon, square or rectangle. Enter a target height at each point or take the height from the map.
+[*]Set dimensions and slopes. Check cross sections and the volumes of soil to remove or add.
+[*]Copy a Site or an entire Project. Use Undo and Redo to change a plan.
 [/list]
 
-[h2]REQUIREMENTS AND INSTALLATION[/h2]
-[b]Game version:[/b] Workers & Resources: Soviet Republic 1.2.0.9
-[b]Plugin host:[/b] TesmioLoader v0.4.6 with Tesmio API 4
-[b]Game configuration:[/b] Windows x64, DirectX 11.1
+[h2]Assign machines[/h2]
+[list]
+[*]Build an Earthworks facility from the Depots menu. Small, Medium and Large facilities have 4, 8 and 20 vehicle spaces.
+[*]Assign one or more facilities to a Project. Park bulldozers or excavators there. The machines work on one Site at a time in each Project.
+[*]Start, pause or resume work. The mod saves plans, assignments and progress with your republic.
+[/list]
+Terrain work uses no fuel, money or quarried stone. [b]Save a backup before you start work.[/b] Undo and Redo cannot reverse completed terrain changes.
+
+[h2]Installation and updates[/h2]
+Workers & Resources: Soviet Republic 1.2.0.9 on Windows x64 with DirectX 11.1. The interface supports English, Deutsch and Русский.
 
 [olist]
-[*]Subscribe to this Workshop item to install its buildings and mod files.
-[*]Install TesmioLoader if you have not already installed it.
-[*]Start TesmioLoader. It automatically detects Earthworks in the subscribed Workshop item’s plugins subfolder.
-[*]Launch the game through TesmioLoader.
+[*]Close the game. Install [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3773169177]TesmioLoader 0.4.6[/url] as shown on its Workshop page.
+[*]Subscribe to Earthworks and [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3865934143]Vanilla UI Extender[/url].
+[*]Run [b]Install-TesmioPlugin.cmd[/b] in the Earthworks Workshop folder (3839682596). Repeat this step after each Earthworks update.
+[*]Enable both plugins in TesmioLoader. Start the game and open [b]Terrain tools[/b].
 [/olist]
+If a menu button is missing, use the separate Earthworks button or [b]Ctrl+comma[/b] to open Projects.
 
-Blueprints are stored in %LOCALAPPDATA%\EarthworksPlanning\Blueprints.
+[b]DE[/b] Vanilla UI Extender ist jetzt erforderlich. Abonniere das Plugin und aktiviere es in TesmioLoader. Ohne das Plugin funktioniert Earthworks nur noch vorübergehend. Führe nach jedem Earthworks-Update Install-TesmioPlugin.cmd aus.
 
-[h3]Installation and migration / Installationshinweis / Установка[/h3]
-[b]EN[/b] No manual DLL copy is needed. Keep the Workshop plugins folder. Open the Blueprint Library once to migrate old templates.
+[b]RU[/b] Теперь для Earthworks нужен Vanilla UI Extender. Подпишитесь на него и включите его в TesmioLoader. Работа без него поддерживается временно. После каждого обновления Earthworks запускайте Install-TesmioPlugin.cmd.
 
-[b]DE[/b] Die DLL muss nicht manuell kopiert werden. Entferne eine alte manuell installierte Earthworks-DLL. Der Workshop-Unterordner plugins bleibt erhalten. Öffne einmal die Vorlagenbibliothek zur Übernahme alter Vorlagen.
+[h2]Help and source code[/h2]
+See README.md for instructions in all three languages and KNOWN_ISSUES.md for known problems. Open the Blueprint Library once to import older templates.
 
-[b]RU[/b] Копировать DLL вручную не нужно. Удалите старую DLL Earthworks, установленную вручную, или сохраните её за пределами папки игры. Сохраните подпапку plugins мода Workshop. Откройте библиотеку шаблонов для переноса старых шаблонов.
+[url=https://github.com/NavySeal5/wrsr-Earthworks]Source code on GitHub[/url]. The plugin uses GPL-3.0-only. Dear ImGui uses the MIT License. The mod includes the license texts and third-party notices.
 
-[h2]USING PROJECTS, FACILITIES, AND SITES[/h2]
-Click the Earthworks button or press [b]Ctrl + comma[/b] to open the panel. The button starts near the lower-left corner of the screen. Create or select a Project, then create Sites in that Project.
-
-[b]In the building menu, Earthworks facilities are listed with Depots.[/b] Only Earthworks facilities can be assigned to a Project and provide capacity for its Sites. Park bulldozers or excavators at these facilities. Only bulldozers and excavators count toward Earthworks capacity; other vehicles do not.
-
-In the Facilities section, assign one or more Earthworks facilities to the selected Project.
-
-A facility can belong to only one Project. A Project can have several facilities and Sites. Workers are not required. Start a Site to begin work. Within a Project, the first eligible Site in queue order uses the pooled machine capacity of its assigned facilities. Other started Sites wait until it completes. Paused Sites and Sites that need review are skipped.
-
-[h2]SITE CREATION CONTROLS[/h2]
-[olist]
-[*]Select a Project and click [b]New Site[/b].
-[*]Choose [b]Free draw[/b], [b]Square[/b], or [b]Rectangle[/b] before placing the first point.
-[*]Optional: enable [b]Lock to Grid[/b] before placing the first point. New points then snap to the nearest terrain grid vertex.
-[*]For Free draw, click boundary points in sequence. Click within 5 m of the first point or choose [b]Finish shape[/b] to close the Site. For Square or Rectangle, click one corner, move the cursor to preview the shape, then click the other corner.
-[*]Name the Site. Select points to enter a target height, or click [b]Sample selected[/b] and click the map to sample a height. Use the minus or plus button to adjust selected points by 1 m. Hold Ctrl for 10 m steps. Shift-click points to add them to or remove them from the selection. Hold Shift while clicking minus or plus to adjust all points in the shape.
-[*]Click [b]Save Site[/b] to add it to the Project queue. Drawing and saving only create a plan. Terrain changes begin after you start the Site.
-[/olist]
-
-Sites support up to 32 points, with at least 5 m between points. You can add a point on an edge, remove selected points while keeping at least three, or Shift-drag inside a Site to move its full footprint. Editing active work pauses the Site. Review the terrain before resuming it.
-
-The editors change the plan, not the existing terrain. Undo and Redo do not reverse completed earthworks. Terrain sections are optional.
-
-[h2]CAPACITY AND SCOPE[/h2]
-Each eligible parked vehicle contributes 250 m3 per in-game day for each displayed Speed/Level point at 1x speed. The global Site speed setting scales the work rate and estimates. Optional distance contribution is off by default. It reduces facility contribution by distance, but does not set a maximum operating radius.
-
-Terrain work does not consume fuel, money, or quarried stone. Facility fuel storage and refuelling are not included. The visible facility tank is decorative.
-
-[h2]DOCUMENTATION AND KNOWN ISSUES[/h2]
-See the included README.md for installation, controls and feature explanations in Deutsch, English and Русский. Select your interface language in Settings. Native facility texts follow the game language.
-
-Three native language registration messages referring to _native_en.txt\building.ini may appear in the game log. No functional impairment was observed; the internal cause remains unresolved. Native German building texts were confirmed in game; native English and Russian client tests were not performed. Natural terrain grid and rounding effects may occur.
-
-[h2]LICENSE AND SOURCE[/h2]
-The plugin and adapted runtime code use GPL-3.0-only. Dear ImGui components use the MIT License. License texts and third-party notices are included with the mod.
-
-[url=https://github.com/NavySeal5/wrsr-Earthworks]View the source code on GitHub[/url]
-
-[h2]AI DISCLOSURE[/h2]
-AI tools, including ChatGPT and Codex, assisted with software development, debugging, and documentation.
+[b]AI disclosure[/b]
+AI tools, including ChatGPT and Codex, assisted with development, debugging and documentation.

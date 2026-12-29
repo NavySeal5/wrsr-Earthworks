@@ -6,6 +6,8 @@ namespace ew {
 // Draws site wireframes through the game's 2D panel immediately before its
 // native interface, so native windows cover the terrain preview.
 bool InstallGameUnderlay(const TsmHost* host);
+// Consume the native main menu draw signal once per game frame.
+bool TakeMainMenuDraw();
 // True when the screen point lies inside a native game UI sprite/panel drawn
 // in the most recent interface pass. Used to keep map tools from claiming UI clicks.
 struct NativeUiOcclusionInfo { unsigned rectCount=0,cursorDrawsIgnored=0; int hitIndex=-1; float left=0,top=0,right=0,bottom=0; };

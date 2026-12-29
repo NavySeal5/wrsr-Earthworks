@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "game_underlay.h"
+#include "import_chain.h"
 #include "imgui.h"
 #include "../core/terrain_grid.h"
 #include <intrin.h>
@@ -55,8 +56,8 @@ constexpr size_t MaxNativeUiRects = 8192;
 // WRSR 1.2.0.9 calls to C3D_PANEL2D::Draw for cursor graphics. Match the
 // draw call because controls can use the same textures.
 // Each entry gives the call RVA and the eight bytes that follow it.
-struct CursorDrawCall { size_t rva; uint64_t followingBytes; };
-constexpr CursorDrawCall CursorDrawCalls[] = {
+struct PanelDrawCall { size_t rva; uint64_t followingBytes; };
+constexpr PanelDrawCall CursorDrawCalls[] = {
     // Pointer draws in other native screens.
     {0x0C80ED, 0x000001D024848B41ULL},
     {0x27D74F, 0xFF0078A9140D8D48ULL},
@@ -97,6 +98,12 @@ constexpr CursorDrawCall CursorDrawCalls[] = {
 constexpr size_t IndirectCallSize = 6;
 std::array<uintptr_t, std::size(CursorDrawCalls)> cursorDrawReturns{};
 size_t cursorDrawReturnCount = 0;
+
+// 1.2.0.9 draws this panel only for a nonempty menu. Screen 1 is the main menu.
+constexpr PanelDrawCall MenuPanelDraw{0x2902D6, 0x0074F0680D100FF3ULL};
+constexpr size_t MenuScreenRva = 0xA1EF20 + 0x5074;
+uintptr_t menuPanelReturn = 0;
+std::atomic<bool> mainMenuDrawn{false};
 
 using BeginFn = void (*)(void*, const char*, bool);
 using EndFn = void (*)(void*);
@@ -302,7 +309,7 @@ void Collect(const Snapshot& s, float width, float height,const Plan* livePlan,u
             AddScreenCross(gx,gy,3.5f,7,linkGroup);
         }
     }
-    if(panelOpen){
+    if(!s.terrainMismatchWarning){
         std::shared_ptr<const blueprints::Blueprint> value;blueprints::Placement at{};
         if(s.mode==PickMode::BlueprintReference&&s.cursorValid&&s.blueprintPreview){
             value=s.blueprintPreview;at=blueprints::AtReference(*value,s.blueprintPreviewPlacement,s.cursor);
@@ -317,13 +324,14 @@ void Collect(const Snapshot& s, float width, float height,const Plan* livePlan,u
             }
         }
     }
+    if(s.creatingSite&&!s.siteEditorOpen)return;
     const auto& p=livePlan&&liveSiteId==0?*livePlan:s.plan;
     if (!p.first) return;
     if (!p.complete) {
         for(unsigned i=0;i<p.pointCount;++i) {
             if(i+1<p.pointCount)AddLine(s,p.points[i],p.points[i+1],0,width,height);
         }
-        if(panelOpen&&s.cursorValid&&s.mode==PickMode::DrawSite&&p.pointCount) {
+        if(s.siteEditorOpen&&s.cursorValid&&s.mode==PickMode::DrawSite&&p.pointCount) {
             const Point cursor=DrawingCursor(s);
             if(s.shapeMode!=SiteShapeMode::FreeDraw&&p.pointCount==1) {
                 Point corners[4]{};BuildTwoCornerShape(p.points[0],cursor,s.shapeMode,corners);
@@ -423,27 +431,47 @@ void RecordNativeUiRect(void* panel)
     if(nativeUiRectCount<MaxNativeUiRects)nativeUiRects[nativeUiRectCount++]=rect;
 }
 
-void VerifyCursorDrawCalls(const TsmHost& hookHost)
+uintptr_t VerifiedPanelReturn(const TsmHost& hookHost, const PanelDrawCall& call)
+{
+    const size_t returnRva = call.rva + IndirectCallSize;
+    if (returnRva + sizeof(call.followingBytes) > hookHost.exeSize) return 0;
+    const auto* instruction = hookHost.exeBase + call.rva;
+    const auto* returnAddress = hookHost.exeBase + returnRva;
+    if (instruction[0] != 0xFF || instruction[1] != 0x15 ||
+        std::memcmp(returnAddress, &call.followingBytes, sizeof(call.followingBytes)) != 0) return 0;
+    int32_t displacement = 0;
+    std::memcpy(&displacement, instruction + 2, sizeof(displacement));
+    if (displacement != static_cast<int32_t>(PanelDrawIat - returnRva)) return 0;
+    return reinterpret_cast<uintptr_t>(returnAddress);
+}
+
+void VerifyPanelDrawCalls(const TsmHost& hookHost)
 {
     cursorDrawReturnCount = 0;
     for (const auto& call : CursorDrawCalls) {
-        const size_t returnRva = call.rva + IndirectCallSize;
-        if (returnRva + sizeof(call.followingBytes) > hookHost.exeSize) continue;
-        const auto* instruction = hookHost.exeBase + call.rva;
-        const auto* returnAddress = hookHost.exeBase + returnRva;
-        if (instruction[0] != 0xFF || instruction[1] != 0x15 ||
-            std::memcmp(returnAddress, &call.followingBytes, sizeof(call.followingBytes)) != 0) continue;
-        int32_t displacement = 0;
-        std::memcpy(&displacement, instruction + 2, sizeof(displacement));
-        if (displacement != static_cast<int32_t>(PanelDrawIat - returnRva)) continue;
-        cursorDrawReturns[cursorDrawReturnCount++] = reinterpret_cast<uintptr_t>(returnAddress);
+        if (const auto address = VerifiedPanelReturn(hookHost, call))
+            cursorDrawReturns[cursorDrawReturnCount++] = address;
     }
+    // Verify the menu object, its screen field and the row-count test before reading the field.
+    const auto* base = hookHost.exeBase;
+    menuPanelReturn = 0;
+    if (hookHost.exeSize >= MenuScreenRva + sizeof(int) &&
+        !std::memcmp(base+0x11DB73, "\x48\x8D\x0D\xA6\x13\x90\x00\xE8\x11\xE9\x15\x00", 12) &&
+        !std::memcmp(base+0x27C733, "\x83\xBF\x74\x50\x00\x00\x01\x44\x89\xBF\xE0\x11\x00\x00", 14) &&
+        !std::memcmp(base+0x29019B, "\x83\xB9\xE0\x11\x00\x00\x00", 7))
+        menuPanelReturn = VerifiedPanelReturn(hookHost, MenuPanelDraw);
+    if (!menuPanelReturn)
+        hookHost.log("earthworks  main menu signature mismatch. Extender notice disabled.");
 }
 
 void HookedPanelDraw(void* panel,float u0,float v0,float u1,float v1,float rotation,bool flag)
 {
+    const auto caller = reinterpret_cast<uintptr_t>(_ReturnAddress());
+    // The title screen is drawn outside the republic UI capture pass.
+    if (caller == menuPanelReturn && menuPanelReturn &&
+        *reinterpret_cast<const int*>(boundHost->exeBase + MenuScreenRva) == 1)
+        mainMenuDrawn.store(true, std::memory_order_relaxed);
     if (nativeUiCaptureActive.load(std::memory_order_acquire) && !drawingEarthworksUnderlay) {
-        const auto caller = reinterpret_cast<uintptr_t>(_ReturnAddress());
         if (std::binary_search(cursorDrawReturns.begin(), cursorDrawReturns.begin() + cursorDrawReturnCount, caller)) {
             std::unique_lock lock(nativeUiMutex);
             ++cursorDrawsIgnored;
@@ -514,6 +542,11 @@ __int64 HookedUiRoutine(void* world)
 }
 }
 
+bool TakeMainMenuDraw()
+{
+    return mainMenuDrawn.exchange(false, std::memory_order_relaxed);
+}
+
 bool InstallGameUnderlay(const TsmHost* hookHost)
 {
     if(!hookHost||!hookHost->exeBase||hookHost->exeSize<UiRoutineRva+UiRoutineStolen||!hookHost->installInlineHook) return false;
@@ -526,14 +559,25 @@ bool InstallGameUnderlay(const TsmHost* hookHost)
     for(const auto& item:NativeUiImports) {
         const auto target=GetProcAddress(graphics,item.symbol);
         auto** slot=reinterpret_cast<void**>(hookHost->findIatSlot(hookHost->exeModule,"C3DDLL64.dll",item.symbol));
-        if(!target||!slot||slot!=reinterpret_cast<void**>(hookHost->exeBase+item.rva)
-            ||*slot!=reinterpret_cast<void*>(target)) {
+        // Another plugin can own the slot. Accept its function if it is code in a loaded module.
+        HMODULE owner=nullptr;
+        auto chain=ImportChain::Rejected;
+        if(target&&slot&&slot==reinterpret_cast<void**>(hookHost->exeBase+item.rva))
+            chain=CheckImportChain(reinterpret_cast<const void*>(target),*slot,&owner);
+        if(chain==ImportChain::Rejected) {
             hookHost->log("earthworks  native UI import mismatch for %s",item.symbol);
             return false;
         }
+        if(chain==ImportChain::Chained) {
+            char path[MAX_PATH]{};
+            const DWORD length=GetModuleFileNameA(owner,path,MAX_PATH);
+            const char* name=length&&length<MAX_PATH?path:"unknown module";
+            if(const char* separator=std::strrchr(name,'\\'))name=separator+1;
+            hookHost->log("earthworks  native UI import %s chains to %s at %p",item.symbol,name,*slot);
+        }
     }
     boundHost=hookHost;
-    VerifyCursorDrawCalls(*hookHost);
+    VerifyPanelDrawCalls(*hookHost);
     if(!hookHost->installInlineHook(hookHost->exeBase+UiRoutineRva,reinterpret_cast<void*>(HookedUiRoutine),
         reinterpret_cast<void**>(&originalUi),UiRoutineBytes,UiRoutineStolen,"Earthworks terrain wireframe under native UI")) {
         boundHost=nullptr;

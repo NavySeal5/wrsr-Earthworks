@@ -15,7 +15,7 @@ static constexpr Expected expected[]={
 int main()
 {
     assert(loc::CatalogSize()==std::size(expected));
-    assert(loc::CatalogSize()==751);
+    assert(loc::CatalogSize()==753);
     for(const auto* raw:{"Building 26","Building 25","Building 92","Building #26","Building 026","Building 26 East","Building North",""})
         assert(ew::IsGeneratedBuildingName(raw));
     for(const auto* raw:{"Lunograd","Zelenorkuta Earthworks Facility (Large)","Lunograd Großer Earthworks-Betriebshof","building 26","Building","Building-26","Nord Building 26"})
@@ -46,6 +46,10 @@ int main()
     assert(std::string_view(loc::LanguageName(loc::Language::Russian))=="Русский");
     for(const auto lang:{loc::Language::German,loc::Language::English,loc::Language::Russian}){
         loc::SetLanguage(lang);
+        const std::string_view notice=loc::Tr("terrainTools.extenderUnavailable");
+        assert(notice.find("Vanilla UI Extender")!=std::string_view::npos);
+        assert(notice.find("Earthworks")!=std::string_view::npos);
+        assert(notice.find('\n')==std::string_view::npos);
         for(const auto* key:{"High contrast colors","Distance-based facility contribution","Reset UI layout","Anchor P##Ramp","Save as Blueprint##Project","Save as Blueprint##Site"}){
             const auto label=loc::Label(key);
             const auto hidden=label.find("###");

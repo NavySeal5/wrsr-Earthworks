@@ -11,16 +11,17 @@ Set-StrictMode -Version Latest
 
 if ($NativeLanguageCandidate -and $Release) { throw 'Native language candidate is not a release.' }
 # The old WIP default applies only to the historical non-native staging route.
-if ($NativeLanguageCandidate -and -not $PSBoundParameters.ContainsKey('ItemId')) { $ItemId = '3839682596' }
+if (($NativeLanguageCandidate -or $Release) -and -not $PSBoundParameters.ContainsKey('ItemId')) { $ItemId = '3839682596' }
 $useNativeTexts = $NativeLanguageCandidate -or $Release
 if ($useNativeTexts) { . (Join-Path $PSScriptRoot 'Write-NativeFacilityTexts.ps1') }
 $repo = Split-Path $PSScriptRoot -Parent
-if ([string]::IsNullOrWhiteSpace($GameRoot)) { $GameRoot = Split-Path $repo -Parent }
+. (Join-Path $PSScriptRoot 'Resolve-GameRoot.ps1')
+$GameRoot = Resolve-EarthworksGameRoot $GameRoot
 $version = (Get-Content -LiteralPath (Join-Path $repo 'VERSION') -Raw).Trim()
 $sourceRoot = Join-Path $repo $(if ($useNativeTexts) { 'build\earthworks-workshop-native-candidate' } else { 'build\earthworks-workshop' })
 $wipRoot = Join-Path $GameRoot 'media_soviet\workshop_wip'
 $wipItem = Join-Path $wipRoot $ItemId
-$packageRoot = if ($NativeLanguageCandidate) { Join-Path $repo 'build\playtest\EarthworksPlanning-NativeCandidate' } elseif ($Release) { $wipItem } else { Join-Path $repo 'build\playtest\EarthworksPlanning' }
+$packageRoot = if ($NativeLanguageCandidate) { Join-Path $repo 'build\playtest\EarthworksPlanning-NativeCandidate' } elseif ($Release) { Join-Path $repo 'build\playtest\EarthworksPlanning-Release' } else { Join-Path $repo 'build\playtest\EarthworksPlanning' }
 $pluginSource = Join-Path $repo $(if ($NativeLanguageCandidate) { 'build\compile-review\bin\EarthworksPlanning.dll' } else { 'build\windows-x64\bin\EarthworksPlanning.dll' })
 $rmlManifestSource = Join-Path $repo 'assets\rml\EarthworksPlanning.rml.json'
 $tesmioInstallerSource = Join-Path $repo 'scripts\Install-TesmioPlugin.ps1'
@@ -28,7 +29,7 @@ $tesmioInstallerWrapperSource = Join-Path $repo 'scripts\Install-TesmioPlugin.cm
 $playerReadmeSource = Join-Path $repo 'docs\PLAYER_INSTALLATION.md'
 $workshopDescriptionSource = Join-Path $repo 'description.txt'
 $releaseWorkshopConfigSource = Join-Path $repo 'assets\workshop\workshopconfig.ini'
-$releaseWorkshopPreviewSource = Join-Path $repo 'assets\workshop\previewimage.png'
+$releaseWorkshopPreviewSource = Join-Path $wipItem 'previewimage.png'
 
 $facilities = @(
     [pscustomobject]@{ SourceId = '9100000012'; Name = 'Small' },
@@ -42,7 +43,26 @@ if (-not (Test-Path -LiteralPath $rmlManifestSource)) { throw "RML manifest temp
 if (-not (Test-Path -LiteralPath $tesmioInstallerSource)) { throw "Tesmio installer is missing: $tesmioInstallerSource" }
 if (-not (Test-Path -LiteralPath $tesmioInstallerWrapperSource)) { throw "Tesmio installer wrapper is missing: $tesmioInstallerWrapperSource" }
 if (-not (Test-Path -LiteralPath $workshopDescriptionSource)) { throw "Workshop description is missing: $workshopDescriptionSource" }
+# Verify the whole icon set before creating or replacing any package file.
+Add-Type -AssemblyName System.Drawing
+$menuIcons = foreach ($button in 'earthworks_planning','earthworks_new_site','earthworks_blueprints') {
+    foreach ($suffix in '','_open') {
+        $path = Join-Path $repo "assets\gui\$button$suffix.png"
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing Terrain tools icon: $path" }
+        $image = [System.Drawing.Image]::FromFile($path)
+        try {
+            if ($image.RawFormat.Guid -ne [System.Drawing.Imaging.ImageFormat]::Png.Guid -or
+                $image.Width -ne 96 -or $image.Height -ne 96 -or
+                -not [System.Drawing.Image]::IsAlphaPixelFormat($image.PixelFormat)) {
+                throw "Expected a 96 x 96 PNG with an alpha channel: $path"
+            }
+        } finally { $image.Dispose() }
+        $path
+    }
+}
 if ($Release) {
+    $binary = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($pluginSource))
+    if (-not $binary.Contains($version + [char]0)) { throw "Build Earthworks $version before staging the release." }
     foreach ($document in @('CHANGELOG.md','KNOWN_ISSUES.md','COMPATIBILITY.md','THIRD_PARTY_NOTICES.md')) {
         if (-not (Test-Path -LiteralPath (Join-Path $repo $document))) { throw "Release documentation is missing: $document" }
     }
@@ -74,22 +94,18 @@ if (-not $NativeLanguageCandidate -and (Test-Path -LiteralPath $wipItem)) {
     }
 }
 
-if (-not $Release) {
-    $playtestParent = [IO.Path]::GetFullPath((Join-Path $repo 'build\playtest'))
-    $packageFullPath = [IO.Path]::GetFullPath($packageRoot)
-    if (-not $packageFullPath.StartsWith($playtestParent + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
-        throw "Refusing to clean playtest output outside the generated build folder: $packageFullPath"
-    }
-    if (Test-Path -LiteralPath $packageRoot) {
-        $resolvedPackage = [IO.Path]::GetFullPath((Resolve-Path -LiteralPath $packageRoot).Path)
-        if (-not $resolvedPackage.StartsWith($playtestParent + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
-            throw "Resolved playtest output is outside the generated build folder: $resolvedPackage"
-        }
-        Remove-Item -LiteralPath $resolvedPackage -Recurse -Force
-    }
+$playtestParent = [IO.Path]::GetFullPath((Join-Path $repo 'build\playtest'))
+$packageFullPath = [IO.Path]::GetFullPath($packageRoot)
+if (-not $packageFullPath.StartsWith($playtestParent + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+    throw "Refusing to clean playtest output outside the generated build folder: $packageFullPath"
 }
-
-Add-Type -AssemblyName System.Drawing
+if (Test-Path -LiteralPath $packageRoot) {
+    $resolvedPackage = [IO.Path]::GetFullPath((Resolve-Path -LiteralPath $packageRoot).Path)
+    if (-not $resolvedPackage.StartsWith($playtestParent + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+        throw "Resolved playtest output is outside the generated build folder: $resolvedPackage"
+    }
+    Remove-Item -LiteralPath $resolvedPackage -Recurse -Force
+}
 
 function Copy-ScaledPng([string]$Source, [string]$Destination, [int]$MaxSide = 512) {
     $sourceImage = [System.Drawing.Image]::FromFile($Source)
@@ -202,6 +218,8 @@ foreach ($facility in $facilities) {
         $textureSource = Join-Path $sourceObject $textureName
         if (Test-Path -LiteralPath $textureSource) {
             Copy-Item -LiteralPath $textureSource -Destination (Join-Path $objectTarget $textureName) -Force
+        } elseif ($match.Value -match '\$TEXTURE_MTL') {
+            throw "Required facility texture is missing: $textureSource"
         }
     }
 
@@ -239,27 +257,16 @@ foreach ($destination in @($packageRoot)) {
         if (-not $localOwnerId.Success -or $localOwnerId.Groups[1].Value -eq '0') {
             throw "The local Workshop item at $wipItem has no valid owner ID. Open and save the item in game first."
         }
-        # Keep the item's current title, owner, description, tags and visibility.
-        # Replace only building declarations generated by this release process.
-        $templateConfig = $localConfigText
-        foreach ($objectName in @('EarthworksFacility','EarthworksFacilityMedium','EarthworksFacilityLarge')) {
-            $templateConfig = [regex]::Replace($templateConfig, '(?m)^\$OBJECT_BUILDING[ \t]+' + [regex]::Escape($objectName) + '[ \t]*(?:\r?\n|$)', '')
+        # The game owns these files. Do not rewrite item metadata or replace its preview.
+        if ($localConfigText -notmatch '(?m)^\$END\s*$') { throw "Missing end marker in $localItemConfig" }
+        foreach ($line in $itemLines) {
+            if ($line -notmatch '^\$(ADD_CUSTOM_TEXT_UTF8|OBJECT_BUILDING)\s+') { continue }
+            $pattern = '(?m)^' + [regex]::Escape($line) + '\s*$'
+            if ([regex]::Matches($localConfigText, $pattern).Count -ne 1) {
+                throw "Expected one declaration in the existing Workshop item: $line"
+            }
         }
-        # Remove only the three Earthworks registrations, preserving all other metadata.
-        foreach ($facility in $facilities) {
-            $marker = (Get-NativeFacilityTextIds $facility.SourceId).Marker
-            $templateConfig = [regex]::Replace($templateConfig, '(?m)^\$ADD_CUSTOM_TEXT_UTF8[ \t]+' + [regex]::Escape($marker) + '[ \t]*(?:\r?\n|$)', '')
-        }
-        $objectLines = @($itemLines.ToArray() | Where-Object { $_ -match '^\$OBJECT_BUILDING\s+' })
-        $nativeLines = @($itemLines.ToArray() | Where-Object { $_ -match '^\$ADD_CUSTOM_TEXT_UTF8\s+' })
-        if ($nativeLines.Count -ne $facilities.Count) { throw 'The release config does not contain all native language registrations.' }
-        if ($objectLines.Count -ne $facilities.Count) { throw 'The release config does not contain all facility declarations.' }
-        $endPattern = '(?m)^\$END\s*$'
-        if (-not [regex]::IsMatch($templateConfig, $endPattern)) { throw "Workshop config has no `$END marker: $releaseWorkshopConfigSource" }
-        $generatedLines = @($itemLines.ToArray() | Where-Object { $_ -match '^\$(ADD_CUSTOM_TEXT_UTF8|OBJECT_BUILDING)\s+' })
-        $configBody = ($generatedLines + '$END') -join "`r`n"
-        $configText = [regex]::Replace($templateConfig, $endPattern, $configBody, 1)
-        [IO.File]::WriteAllText($config, $configText, [Text.UTF8Encoding]::new($false))
+        Copy-Item -LiteralPath $localItemConfig -Destination $config -Force
     } else {
         $configLines = @($itemLines.ToArray()) + '$END'
         [IO.File]::WriteAllLines($config, [string[]]$configLines, [Text.UTF8Encoding]::new($false))
@@ -271,6 +278,9 @@ foreach ($destination in @($packageRoot)) {
     $manifest.version = $version
     $manifestText = $manifest | ConvertTo-Json -Depth 16
     [IO.File]::WriteAllText((Join-Path $plugins 'EarthworksPlanning.rml.json'), $manifestText, [Text.UTF8Encoding]::new($false))
+    $gui = Join-Path $destination 'media_soviet\gui'
+    New-Item -ItemType Directory -Path $gui -Force | Out-Null
+    Copy-Item -LiteralPath $menuIcons -Destination $gui -Force
     Copy-Item -LiteralPath $tesmioInstallerSource -Destination (Join-Path $destination 'Install-TesmioPlugin.ps1') -Force
     Copy-Item -LiteralPath $tesmioInstallerWrapperSource -Destination (Join-Path $destination 'Install-TesmioPlugin.cmd') -Force
     Copy-Item -LiteralPath $workshopDescriptionSource -Destination (Join-Path $destination 'description.txt') -Force
@@ -289,21 +299,25 @@ if ($Release) {
         Copy-Item -LiteralPath (Join-Path $repo $document) -Destination (Join-Path $packageRoot $document) -Force
     }
     Copy-Item -LiteralPath (Join-Path $repo 'LICENSES') -Destination $packageRoot -Recurse -Force
-} elseif (-not $NativeLanguageCandidate) {
-    # Refresh only files generated by this playtest package. The WIP folder is
-    # retained as a developer item and is not a release artifact.
-    foreach ($file in Get-ChildItem -LiteralPath $packageRoot -Recurse -File) {
+}
+if (-not $NativeLanguageCandidate) {
+    # Assemble the complete item locally. Copy changed files only, with the DLL last.
+    $files = Get-ChildItem -LiteralPath $packageRoot -Recurse -File | Sort-Object { $_.Extension -eq '.dll' }
+    foreach ($file in $files) {
         $relative = $file.FullName.Substring($packageRoot.Length + 1)
+        if ($Release -and $relative -in @('workshopconfig.ini','previewimage.png')) { continue }
         $target = Join-Path $wipItem $relative
-        $parent = Split-Path $target -Parent
-        New-Item -ItemType Directory -Path $parent -Force | Out-Null
+        $expectedHash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
+        if ((Test-Path -LiteralPath $target -PathType Leaf) -and (Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash -eq $expectedHash) { continue }
+        New-Item -ItemType Directory -Path (Split-Path $target -Parent) -Force | Out-Null
         Copy-Item -LiteralPath $file.FullName -Destination $target -Force
+        if ((Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash -ne $expectedHash) { throw "Copy failed: $target" }
     }
 }
 
 if ($Release) {
-    Write-Host "Release candidate files staged in Workshop item: $packageRoot"
-    Write-Host 'Includes the three facilities, plugin, loader metadata, installers, Workshop description, preview, player README, change log, known issues, compatibility and license notices. Source remains in the project repository.'
+    Write-Host "Release candidate files staged in Workshop item: $wipItem"
+    Write-Host 'The existing Workshop configuration and preview are unchanged.'
     Write-Host 'Workshop upload was not performed.'
 } else {
     $previewBytes = (Get-Item -LiteralPath (Join-Path $packageRoot 'previewimage.png')).Length

@@ -58,6 +58,9 @@ $ini = Join-Path $loaderRoot 'tesmioloader.ini'
 New-Item -ItemType Directory -Path $plugins -Force | Out-Null
 Copy-Item -LiteralPath $dll -Destination (Join-Path $plugins 'EarthworksPlanning.dll') -Force
 
+# Vanilla UI Extender finds the menu button icons in the folder of the Workshop item.
+# Put no file into the folders of the game.
+
 $lines = [Collections.Generic.List[string]]::new()
 foreach ($line in Get-Content -LiteralPath $ini) { $lines.Add($line) }
 $section = -1

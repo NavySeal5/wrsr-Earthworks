@@ -33,6 +33,7 @@ if (-not (Test-Path -LiteralPath $dll)) { throw "Build the Tesmio API 4 plugin f
 $pluginDir = Join-Path $runtime 'plugins'
 New-Item -ItemType Directory -Path $pluginDir -Force | Out-Null
 Copy-Item -LiteralPath $dll -Destination (Join-Path $pluginDir 'EarthworksPlanning.dll') -Force
+# Build-CombinedModPackage.ps1 puts the menu button icons into the Workshop item.
 $pdb = Join-Path $root 'build\windows-x64\bin\EarthworksPlanning.pdb'
 if (Test-Path -LiteralPath $pdb) { Copy-Item -LiteralPath $pdb -Destination (Join-Path $pluginDir 'EarthworksPlanning.pdb') -Force }
 

@@ -8,8 +8,8 @@ inline constexpr int SiteDefaultWidth=500;
 inline constexpr float SiteMinimumWidth=420.0f;
 inline constexpr float SettingsMinimumWidth=440.0f;
 // Automatic collapse is a rendering state, not a saved or manual preference.
-inline bool PlacementCollapse(bool projectsPanelVisible,bool ready,bool blueprintReference,bool hasPreview) noexcept {
-    return projectsPanelVisible&&ready&&blueprintReference&&hasPreview;
+inline bool PlacementCollapse(bool placementWindowVisible,bool ready,bool blueprintReference,bool hasPreview) noexcept {
+    return placementWindowVisible&&ready&&blueprintReference&&hasPreview;
 }
 inline bool Collapsed(bool manual,bool placement) noexcept {return manual||placement;}
 struct Window { int x=-1,y=-1,w=580,h=720; };

@@ -1,6 +1,8 @@
 # Known issues
 
-Applies to Earthworks Planning `0.16.107-r8-5b-fix4`. See [Compatibility](COMPATIBILITY.md) for supported configurations. Player instructions are in `README.md` in the Workshop package and `docs/PLAYER_INSTALLATION.md` in the source repository.
+Applies to Earthworks Planning `0.16.118-r8-5b-launcher-fallback`. See [Compatibility](COMPATIBILITY.md) for supported configurations. Player instructions are in `README.md` in the Workshop package and `docs/PLAYER_INSTALLATION.md` in the source repository.
+
+If the separate Earthworks button stays visible with Vanilla UI Extender enabled, check `tesmioloader.log` for a failed registration or Terrain tools check. You can still open Projects with **Ctrl+comma**. After you update a plugin or restore a missing icon, restart the game.
 
 ## Native building localization
 

@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <unknwn.h>
 #include "runtime.h"
+#include "../plugin/terrain_tools_button.h"
 #include "native_layout.h"
 #include "save_store.h"
 #include "vehicle_filter.h"
@@ -57,6 +58,7 @@ struct PendingTerrainState {
 std::optional<PendingTerrainState> pendingTerrainState;
 uint64_t selectedProjectId=0;
 uint64_t editingSiteId=0;
+uint64_t sampleProjectId=0,sampleSiteId=0;
 uint64_t blueprintPickRequest=0;
 Command blueprintDirectCommand{};
 precision_dimensions::WheelRevisionChain wheelRevisionChain{};
@@ -403,6 +405,10 @@ bool SiteEditorMatches(uint64_t siteId)
 {
     return siteEditorOpen&&((creatingSite&&siteId==0)||(!creatingSite&&editingSiteId==siteId));
 }
+bool SampleEditorMatches()
+{
+    return sampleProjectId==durableState.selectedProjectId&&SiteEditorMatches(sampleSiteId);
+}
 void ClearSiteActionError(uint64_t siteId)
 {
     siteActionErrors.erase(siteId);
@@ -632,6 +638,7 @@ void DiscardSiteDraft()
 }
 void ResetWorld()
 {
+    terrainTools::ResetMenu();
     const auto generation = current.generation+1;
     rotationWheelCaptureUntilMs.store(0,std::memory_order_release);
     wheelRevisionChain={};
@@ -808,6 +815,10 @@ void RefreshProjectStatus()
         selectedSitePointsMask=ValidPointMask(selectedSitePointsMask,current.editorPlan.pointCount);
         current.selectedSitePoint=selectedSitePointIndex;current.selectedSitePointsMask=selectedSitePointsMask;
     }
+    if(current.mode==PickMode::SampleSitePointTarget&&!SampleEditorMatches()) {
+        current.mode=PickMode::None;
+        Message("Point height sampling cancelled.");
+    }
     if(siteEditorOpen&&current.editorPlan.complete)
         current.assignedMachineRateUnits=EffectiveRateForPlan(current.editorPlan,current);
     else if(current.queuedPlan.complete)
@@ -928,6 +939,15 @@ void CancelSectionReference(const char* message)
 void Process(const Command& command)
 {
     if (command.generation != current.generation || !current.ready) return;
+    // A queued click must never start a different tool or edit a different Site.
+    if(command.action==Action::Pick||command.action==Action::SampleSiteTarget) {
+        if(command.expectedPickMode!=current.mode||command.expectedNamedProjectId!=durableState.selectedProjectId)return;
+        if(command.action==Action::SampleSiteTarget||current.mode==PickMode::SampleSitePointTarget) {
+            if(!SiteEditorMatches(command.projectId)||command.expectedRevision!=current.revision)return;
+            if(current.mode==PickMode::SampleSitePointTarget&&!SampleEditorMatches())return;
+        }
+        if(command.action==Action::Pick&&current.mode==PickMode::None&&(siteEditorOpen||creatingSite))return;
+    }
     if(command.action!=Action::RotateSiteWheel)wheelRevisionChain={};
     if (pendingTerrainState && command.action!=Action::LoadMismatchedSites
         && command.action!=Action::DiscardMismatchedSites) {
@@ -1137,6 +1157,14 @@ void Process(const Command& command)
         if(creatingSite)Changed();else ++current.revision;
         break;
     }
+    case Action::HideSiteDraft:
+        // Keep the draft, its shape settings, name and point selection for New Site.
+        if(creatingSite&&siteEditorOpen) {
+            current.mode=PickMode::None;
+            siteEditorOpen=false;
+            RefreshProjectStatus();
+        }
+        break;
     case Action::CloseSiteEditor:
         if(current.mode==PickMode::BlueprintReference){current.mode=PickMode::None;current.blueprintRequest=blueprintPickRequest;current.blueprintSuccess=false;current.blueprintMessage="Reference pick cancelled.";blueprintPickRequest=0;blueprintDirectCommand={};current.blueprintPreview.reset();current.blueprintPreviewRequest=0;}
         if(creatingSite) {DiscardSiteDraft();Message("New Site draft discarded because its editor was closed.");}
@@ -1150,8 +1178,10 @@ void Process(const Command& command)
         Message("Click the ground to sample its height.");
         break;
     case Action::SampleSiteTarget:
+        sampleProjectId=command.expectedNamedProjectId;
+        sampleSiteId=command.projectId;
         if(creatingSite&&current.plan.pointCount)current.mode=PickMode::SampleSitePointTarget;
-        else if(auto* site=FindProject(editingSiteId);site&&site->projectId==durableState.selectedProjectId
+        else if(auto* site=FindProject(editingSiteId);!creatingSite&&site&&site->projectId==durableState.selectedProjectId
             &&site->status!=ProjectStatus::Completed
             ) {
             const bool pausedForEdit=site->status==ProjectStatus::Running||site->status==ProjectStatus::Waiting;
@@ -1215,9 +1245,9 @@ void Process(const Command& command)
             }
             break;
         }
-        if(current.mode==PickMode::None&&!siteEditorOpen) {
+        if(current.mode==PickMode::None&&!siteEditorOpen&&!creatingSite) {
             auto site=std::find_if(durableState.earthworks.begin(),durableState.earthworks.end(),[&](const SavedEarthwork& item) {
-                if(item.projectId!=durableState.selectedProjectId)return false;
+                if(!item.visible||item.projectId!=durableState.selectedProjectId)return false;
                 return item.plan.Contains(p.x,p.z);
             });
             if(site!=durableState.earthworks.end()) {
@@ -2258,6 +2288,7 @@ void Tick()
     const bool wasReady = current.ready;
     if (!ReadNative(&current)) { current.ready = false; current.cursorValid = false; current.cameraValid = false; }
     if (wasReady && !current.ready) ResetWorld();
+    if (current.ready) terrainTools::CheckMenuWhenReady(*host);
     UpdateTerrainGridSnapshot();
     const auto reconcileNow=GetTickCount64();
     if(!wasReady&&current.ready)worldReadyAt=reconcileNow;

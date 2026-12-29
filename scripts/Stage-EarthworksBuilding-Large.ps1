@@ -1,11 +1,12 @@
 [CmdletBinding()]
-param([switch]$PackageOnly, [ValidateSet('en','de','ru')][string]$BuildingLanguage = 'en', [switch]$NativeLanguageCandidate)
+param([switch]$PackageOnly, [ValidateSet('en','de','ru')][string]$BuildingLanguage = 'en', [switch]$NativeLanguageCandidate, [string]$GameRoot = '')
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
 $root = Split-Path $PSScriptRoot -Parent
-$game = Split-Path $root -Parent
+. (Join-Path $PSScriptRoot 'Resolve-GameRoot.ps1')
+$game = Resolve-EarthworksGameRoot $GameRoot
 $media = Join-Path $game 'media_soviet'
 $id = '9100000014'
 $object = 'EarthworksFacilityLarge'
@@ -136,7 +137,7 @@ $facilityMtl.Add('$END')
 foreach ($textureName in @('earthworks_corrugated_roof.dds')) {
     $bakedTexture = Join-Path $root (Join-Path 'assets\building\generated\large' $textureName)
     if (-not (Test-Path -LiteralPath $bakedTexture)) { throw "Missing baked material texture: $bakedTexture" }
-    Copy-Item -LiteralPath $bakedTexture -Destination $native -Force
+    if (-not $PackageOnly) { Copy-Item -LiteralPath $bakedTexture -Destination $native -Force }
     Copy-Item -LiteralPath $bakedTexture -Destination $objectDir -Force
     Copy-Item -LiteralPath $bakedTexture -Destination $item -Force
 }

@@ -51,7 +51,13 @@ std::vector<fs::path> LegacyBlueprintPluginDirectories(){
     }
     return result;
 }
-void OpenBlueprintLibrary(){blueprintOpen=true;blueprintMinimized=false;}
+void OpenBlueprintLibrary(){blueprintOpen=true;blueprintMinimized=false;focusLibrary=true;}
+void CloseBlueprintLibrary(){
+    if(blueprintPicking&&!blueprintUi.directDuplicate)Send(Action::CancelPick);
+    blueprintOpen=false;
+    blueprintRectValid=false;
+    keyboardCapture=false;
+}
 bool QueueFileJob(bp::FileJob job){
     auto& ui=blueprintUi;if(ui.fileMailbox)return false;
     job.generation=ui.generation;job.language=localization::CurrentLanguage();ui.fileMailbox=std::make_shared<bp::FileMailbox>();ui.fileRequest=std::move(job);return true;
@@ -167,7 +173,7 @@ void ConsumeBlueprintResults(const Snapshot& s){
             blueprintPending=0;blueprintPicking=false;
             if(!wasPicking&&s.blueprintSuccess&&s.blueprintCapture){
                 // Do not arm a map tool after the player left the source Site.
-                if(panelOpen&&!panelMinimized&&s.siteEditorOpen&&!s.creatingSite&&s.editingSiteId==ui.duplicateSite&&s.selectedNamedProjectId==ui.captureProject&&ui.captureProject&&s.mode==PickMode::None){
+                if(s.siteEditorOpen&&!s.creatingSite&&s.editingSiteId==ui.duplicateSite&&s.selectedNamedProjectId==ui.captureProject&&ui.captureProject&&s.mode==PickMode::None){
                     const auto& b=*s.blueprintCapture;
                     std::vector<std::string> names;
                     for(size_t i=0;i<s.projectCount;++i)names.emplace_back(s.projects[i].name);
@@ -233,7 +239,7 @@ void DrawBlueprintPreview(const bp::Blueprint& b,const bp::Placement& at){
 }
 void DrawBlueprintMapPreview(const Snapshot& s){
     const auto& ui=blueprintUi;
-    const bool visible=panelOpen&&(!panelMinimized||placementWindowsMinimized)&&(blueprintOpen||ui.directDuplicate)&&s.ready&&s.cameraValid;
+    const bool visible=(ui.directDuplicate?s.siteEditorOpen:blueprintOpen)&&s.ready&&!s.terrainMismatchWarning&&s.cameraValid;
     if(gameUnderlayInstalled){
         SetFixedBlueprintPreview(s.generation,visible&&blueprintOpen&&!ui.directDuplicate&&s.mode==PickMode::None&&ui.fixedPreview&&!ui.saveMode?ui.selected:nullptr,ui.at);
         return;
@@ -250,7 +256,8 @@ void DrawBlueprintMapPreview(const Snapshot& s){
 }
 void DrawBlueprintLibrary(const Snapshot& s,ImVec2 display){
     auto& ui=blueprintUi;
-    if(!panelOpen||!blueprintOpen||!s.ready){blueprintRectValid=false;return;}
+    if(!blueprintOpen||!s.ready){blueprintRectValid=false;return;}
+    if(focusLibrary){ImGui::SetNextWindowFocus();focusLibrary=false;}
     if(!ui.directDuplicate&&!ui.fileMailbox&&ui.cache.FirstRead()){bp::FileJob job{};job.action=bp::FileAction::ReadLibrary;QueueFileJob(std::move(job));}
     auto preference=layoutPreferences.blueprints;
     if(preference.x<0)preference.x=static_cast<int>(std::max(12.0f,(display.x-static_cast<float>(preference.w))*.5f));
@@ -268,7 +275,7 @@ void DrawBlueprintLibrary(const Snapshot& s,ImVec2 display){
     ImGui::PushStyleColor(ImGuiCol_Text,{1,1,1,1});ImGui::PushStyleColor(ImGuiCol_Button,{0.66f,0.29f,0.25f,1});
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered,{0.76f,0.36f,0.32f,1});ImGui::PushStyleColor(ImGuiCol_ButtonActive,{0.57f,0.22f,0.19f,1});
     ImGui::SetCursorScreenPos({pos.x+size.x-72,pos.y+11});ImGui::BeginDisabled(placementWindowsMinimized);if(ImGui::Button("-##BlueprintMinimize",{26,26}))blueprintMinimized=!blueprintMinimized;ImGui::EndDisabled();
-    ImGui::SetCursorScreenPos({pos.x+size.x-38,pos.y+11});if(ImGui::Button("X##BlueprintClose",{26,26})){if(blueprintPicking&&!ui.directDuplicate)Send(Action::CancelPick);blueprintOpen=false;}ImGui::PopStyleColor(4);
+    ImGui::SetCursorScreenPos({pos.x+size.x-38,pos.y+11});if(ImGui::Button("X##BlueprintClose",{26,26}))CloseBlueprintLibrary();ImGui::PopStyleColor(4);
     if(!collapsed&&!blueprintMinimized&&blueprintOpen){
         ImGui::SetCursorScreenPos({pos.x+12,pos.y+56});ImGui::PushStyleColor(ImGuiCol_ChildBg,{0,0,0,0});ImGui::BeginChild("##BlueprintBody",{0,-18});ImGui::PopStyleColor();
         ImGui::PushStyleColor(ImGuiCol_Text,{0.20f,0.145f,0.105f,1.0f});
@@ -350,7 +357,7 @@ void DrawBlueprintLibrary(const Snapshot& s,ImVec2 display){
                 ImGui::Separator();
                 auto placementCommand=[&](Action action,bool direct){Command c{};c.action=action;c.generation=s.generation;c.projectId=destination;c.blueprint=ui.selected;c.blueprintPlacement=ui.at;c.blueprintDirect=direct;
                     strncpy_s(c.text,ui.name,_TRUNCATE);strncpy_s(c.blueprintProjectName,ui.projectName,_TRUNCATE);return c;};
-                const bool unavailable=s.creatingSite||s.mode!=PickMode::None||panelMinimized||(!ui.newProject&&!destination);
+                const bool unavailable=s.creatingSite||s.mode!=PickMode::None||(!ui.newProject&&!destination);
                 ImGui::BeginDisabled(unavailable);
                 if(ImGui::Button(localization::Label("Place on map").c_str())){auto c=placementCommand(Action::BeginBlueprintReference,true);if(QueueBlueprint(c,true)){ui.placing=true;ui.fixedPreview=false;ui.placementMessage.clear();}}
                 ImGui::SameLine();GameIconButton("##DirectPlacementHelp",nullptr,"i##DirectPlacementHelp",localization::Tr("blueprint.direct.placement.help"));

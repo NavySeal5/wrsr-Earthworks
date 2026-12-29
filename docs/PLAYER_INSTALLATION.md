@@ -4,7 +4,7 @@ Terrain planning and scheduled earthworks for **Workers & Resources: Soviet Repu
 
 Original developer: NavySeal. Original Workshop item: [Earthworks (3839682596)](https://steamcommunity.com/sharedfiles/filedetails/?id=3839682596).
 
-Target version: `0.16.107-r8-5b-fix4` | Game: `1.2.0.9` (Windows x64, DirectX 11.1) | TesmioLoader: `0.4.6`, API 4.
+Target version: `0.16.118-r8-5b-launcher-fallback` | Game: `1.2.0.9` (Windows x64, DirectX 11.1) | TesmioLoader: `0.4.6`, API 4.
 
 [Deutsch](#deutsch) | [English](#english) | [Русский](#русский)
 
@@ -17,12 +17,20 @@ Plane Erdarbeiten in benannten Projekten mit mehreren Planungsflächen. Lege Umr
 ### Installation und Aktualisierung
 
 1. Beende das Spiel und TesmioLoader. Installiere TesmioLoader 0.4.6 separat im Spielordner, falls noch nicht vorhanden.
-2. Abonniere das ursprüngliche Workshop-Item 3839682596. Sobald die hier beschriebene Version verfügbar ist, lädt Steam die zugehörigen Mod-Dateien. Der Unterordner `plugins` im Workshop-Item muss erhalten bleiben.
-3. TesmioLoader erkennt `plugins/EarthworksPlanning.dll` automatisch im Workshop-Item. Kopiere sie nicht zusätzlich in den Plugin-Ordner des Spiels. Sichere oder entferne eine ältere manuell installierte Earthworks-DLL außerhalb des Spielordners, da sie Vorrang haben kann.
-4. Starte das Spiel über TesmioLoader. Bei Problemen prüfe das Loader-Protokoll auf Version, API 4 und den tatsächlich geladenen DLL-Pfad. Öffne das Earthworks-Fenster über den Bildschirmbutton.
+2. Abonniere [Earthworks](https://steamcommunity.com/sharedfiles/filedetails/?id=3839682596) und [Vanilla UI Extender](https://steamcommunity.com/sharedfiles/filedetails/?id=3865934143) im Steam Workshop. Beide sind erforderlich. Lass den Unterordner `plugins` in jedem Workshop-Ordner unverändert.
+3. Führe `Install-TesmioPlugin.cmd` im Workshop-Ordner von Earthworks aus. Alternativ kopiere `plugins\EarthworksPlanning.dll` nach `tesmioloader\plugins` und aktiviere Earthworks in TesmioLoader. Aktualisiere diese lokale Kopie nach jedem Update. Sie hat Vorrang.
+4. Aktiviere Earthworks und Vanilla UI Extender in TesmioLoader. Starte das Spiel und öffne **Geländewerkzeuge**. Der Bagger öffnet die Projekte. Das grüne Plus öffnet den Editor für das gewählte Projekt oder setzt den Entwurf fort. Ohne Projekt öffnet sich die Projektauswahl. Die blauen Zeichnungen öffnen die Vorlagenbibliothek. Editor und Bibliothek bleiben offen, wenn du das Projektfenster schließt.
 5. Wähle im Einstellungsmenü Deutsch, English oder Русский. Bei der ersten Verwendung ist Englisch voreingestellt. Die Mod-Sprache wird gespeichert und lässt sich unabhängig von der Spielsprache ändern. Die Gebäudenamen richten sich dagegen nach der Spielsprache (DE/EN/RU, sonst englischer Rückfalltext). Bereits vergebene Projekt-, Flächen- und Vorlagennamen werden nicht umbenannt.
 
-Der Tesmio-Installationsweg ist im Spiel bestätigt. RML ist ein vorhandener alternativer Loader-Pfad, für diese Spielversion und diesen Endstand aber nicht im Spiel bestätigt. Verwende niemals beide Loader für Earthworks gleichzeitig. Die mitgelieferten `Install-TesmioPlugin`-Scripts sind nur für bewusst gewählte lokale Installationen gedacht, nicht für den normalen Workshop-Betrieb.
+RML ist eine Alternative, die für diese Spielversion noch nicht im Spiel geprüft wurde. Verwende pro Spielsitzung nur einen Loader für Earthworks.
+
+Zur Deinstallation beende das Spiel. Deaktiviere Earthworks in TesmioLoader und entferne nur die lokale Datei `tesmioloader\plugins\EarthworksPlanning.dll`. Lade keine Republik, der benötigte Gebäude fehlen.
+
+Mit Vanilla UI Extender ab Version 1.26 zeigt ein grüner Punkt ein geöffnetes Fenster an. Ein weiterer Klick schließt das Fenster oder stellt es wieder her, wenn es minimiert ist. Beim Wiederherstellen eines pausierten Entwurfs bleibt das Zeichnen angehalten. Mit dem grünen Plus kannst du einen Entwurf schließen und später fortsetzen. Das **X** im Editor verwirft den Entwurf.
+
+**Übergangsregelung.** Earthworks benötigt jetzt Vanilla UI Extender. Fehlt das Plugin, ist es deaktiviert oder zu alt, erscheint beim Spielstart einmal ein Hinweis im Hauptmenü. Schließe ihn mit **OK**, **X** oder **Esc**. Die Unterstützung ohne das Plugin ist vorübergehend. Fehlt eine der drei Schaltflächen, öffne die Projekte über die separate Earthworks-Schaltfläche oder **Strg+Komma**.
+
+**Bei Problemen** prüfe die Version und den Pfad in `tesmioloader.log`. Eine manuell installierte `VanillaUIExtender.dll` in `tesmioloader\plugins` hat Vorrang. Um die Workshop-Version zu verwenden, beende das Spiel, verschiebe die manuelle DLL aus diesem Ordner und starte das Spiel erneut.
 
 ### Erste Erdarbeiten
 
@@ -90,12 +98,20 @@ Plan terrain work in named Projects with multiple Sites. Set outlines, target he
 ### Installation and updates
 
 1. Close the game and TesmioLoader. Install TesmioLoader 0.4.6 separately in the game folder if needed.
-2. Subscribe to original Workshop item 3839682596. When the version described here is available, Steam downloads its mod files. Keep the Workshop item's `plugins` subfolder intact.
-3. TesmioLoader automatically detects `plugins/EarthworksPlanning.dll` in that Workshop item. Do not copy it into the game's own plugins folder as well. Remove an older manually installed Earthworks DLL or back it up outside the game folder, as it may take precedence.
-4. Launch the game through TesmioLoader. If needed, check the loader log for the version, API 4 and the actual DLL path. Open Earthworks with the on-screen button.
+2. Subscribe to [Earthworks](https://steamcommunity.com/sharedfiles/filedetails/?id=3839682596) and [Vanilla UI Extender](https://steamcommunity.com/sharedfiles/filedetails/?id=3865934143) in the Steam Workshop. Both items are required. Keep the `plugins` folder in each item.
+3. Run `Install-TesmioPlugin.cmd` in the Earthworks Workshop folder. You can also copy `plugins\EarthworksPlanning.dll` to `tesmioloader\plugins` and enable Earthworks in TesmioLoader. Update this local copy after each release. It takes priority.
+4. Enable Earthworks and Vanilla UI Extender in TesmioLoader. Start the game and open **Terrain tools**. The excavator opens **Projects**. The green plus opens **New Site** for the selected Project or continues a draft. If no Project is selected, select or create one in **Projects**, then click the plus again. The blue drawings open the **Blueprint Library**. You can close **Projects** and continue to use the editor and library.
 5. Select Deutsch, English or Русский in Settings. The mod language persists independently of the game language. Native building names follow the game client language (EN/DE/RU, English fallback otherwise). Existing Project, Site and template names are not translated.
 
-The Tesmio installation route was confirmed in game. RML is a retained alternative loader route, not verified in-game for this target version. Never load Earthworks through both loaders in the same session. The included `Install-TesmioPlugin` scripts are for intentional local installations, not routine Workshop use.
+RML is an alternative loader. Its operation with this game version is unconfirmed. Use only one loader for Earthworks in each session.
+
+To uninstall, close the game. Disable Earthworks in TesmioLoader and remove only the local file `tesmioloader\plugins\EarthworksPlanning.dll`. Do not load a republic if required buildings are missing.
+
+With Vanilla UI Extender 1.26 or later, a green light shows that a window is open. Click its button again to close it. If the window is minimized, the light stays on and a click restores it. A paused draft stays paused when you restore it. Use the plus to hide an open draft and to open it again. The editor **X** discards the draft. Save or discard your draft before you place a Blueprint.
+
+**Temporary backward compatibility.** Earthworks now requires Vanilla UI Extender. If the plugin is missing, disabled or too old, a notice appears once at the main menu. Select **OK** or **X**, or press **Escape**. Support without the extender is temporary. If a menu button is missing, open Projects with the separate Earthworks button or **Ctrl+comma**.
+
+**If the buttons are missing**, check the version and path in `tesmioloader.log`. A manual copy of `VanillaUIExtender.dll` in `tesmioloader\plugins` takes priority. To use the Workshop version, close the game, move the manual DLL out of that folder and restart the game.
 
 ### Your first Site
 
@@ -162,12 +178,20 @@ Open the Blueprint Library once after updating. Legacy templates from known plug
 ### Установка и обновление
 
 1. Закройте игру и TesmioLoader. При необходимости отдельно установите TesmioLoader 0.4.6 в папку игры.
-2. Подпишитесь на исходный мод Steam Workshop 3839682596. Когда описанная здесь версия станет доступна, Steam загрузит соответствующие файлы мода. Сохраните подпапку `plugins` в папке мода.
-3. TesmioLoader автоматически обнаруживает `plugins/EarthworksPlanning.dll` в папке мода Workshop. Не копируйте DLL дополнительно в папку плагинов игры. Удалите ранее установленную вручную старую DLL Earthworks или сохраните её за пределами папки игры: локальная DLL может иметь приоритет.
-4. Запустите игру через TesmioLoader. При необходимости проверьте в журнале загрузчика версию, API 4 и фактический путь DLL. Откройте Earthworks экранной кнопкой.
+2. Подпишитесь на [Earthworks](https://steamcommunity.com/sharedfiles/filedetails/?id=3839682596) и [Vanilla UI Extender](https://steamcommunity.com/sharedfiles/filedetails/?id=3865934143) в Мастерской Steam. Оба мода обязательны. Сохраните подпапку `plugins` в папке каждого мода.
+3. Запустите `Install-TesmioPlugin.cmd` в папке Earthworks в Мастерской. Можно также скопировать `plugins\EarthworksPlanning.dll` в `tesmioloader\plugins` и включить Earthworks в TesmioLoader. После каждого обновления заменяйте локальную копию. Она имеет приоритет.
+4. Включите Earthworks и Vanilla UI Extender в TesmioLoader. Запустите игру и откройте меню инструментов ландшафта. Экскаватор открывает окно проектов. Зелёный плюс открывает редактор нового участка в выбранном проекте или продолжает черновик. Если проект не выбран, откроется окно проектов. Синие чертежи открывают библиотеку шаблонов. Редактор и библиотека остаются открытыми после закрытия окна проектов.
 5. В настройках выберите Deutsch, English или Русский. Язык интерфейса сохраняется независимо от языка игры. Названия зданий зависят от языка игры (EN/DE/RU, для остальных языков используется английский текст). Уже заданные названия проектов, участков и шаблонов не переводятся.
 
-Установка через Tesmio подтверждена в игре. RML сохранён как альтернативный загрузчик, но его работа с данной версией игры не подтверждена игровым тестом. Не загружайте Earthworks через оба загрузчика одновременно. Скрипты `Install-TesmioPlugin` предназначены для осознанной локальной установки, а не для обычной работы через Workshop.
+RML — альтернативный загрузчик. Его работа с этой версией игры ещё не проверена. Используйте только один загрузчик для Earthworks в каждом сеансе игры.
+
+Для удаления закройте игру. Отключите Earthworks в TesmioLoader и удалите только локальный файл `tesmioloader\plugins\EarthworksPlanning.dll`. Не загружайте республику, если отсутствуют необходимые здания.
+
+В Vanilla UI Extender версии 1.26 или новее зелёная точка показывает, что окно открыто. Нажмите кнопку ещё раз, чтобы закрыть окно. Если окно свёрнуто, точка остаётся видимой, а нажатие восстанавливает окно. При восстановлении окна приостановленное рисование не возобновляется. Зелёный плюс позволяет закрыть черновик и продолжить его позже. Кнопка **X** в редакторе удаляет черновик.
+
+**Временная обратная совместимость.** Теперь для Earthworks нужен Vanilla UI Extender. Если плагин отсутствует, отключён или устарел, при первом открытии главного меню появится уведомление. Нажмите **ОК**, **X** или **Esc**. Работа без плагина поддерживается временно. Если в меню нет хотя бы одной кнопки, откройте проекты отдельной кнопкой Earthworks или сочетанием **Ctrl+запятая**.
+
+**Если кнопок нет**, проверьте версию и путь в журнале `tesmioloader.log`. Установленная вручную копия `VanillaUIExtender.dll` в `tesmioloader\plugins` имеет приоритет. Чтобы использовать версию из Мастерской, закройте игру, переместите эту DLL из папки и снова запустите игру.
 
 ### Первые земляные работы
 

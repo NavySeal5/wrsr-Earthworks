@@ -1150,3 +1150,143 @@ The user accepted the facility UI. Facility assignment UI work is accepted for t
 - **Checklist:** In a disposable save, hover an unselected point row and confirm the checkbox, point name, and height share one warm background. Hover a selected row and confirm the hover state changes that same row background without creating a darker second overlay. Move the pointer out and confirm selected rows return to the selected color while unselected rows clear.
 - **Launch command:** `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "D:\dev\earthworks-mod\Launch-Game.ps1" -GameDirectory "D:\SteamLibrary\steamapps\common\SovietRepublic" -RuntimeDirectory "D:\dev\earthworks-mod\build\0.16.91-point-row-hover-background\tesmio-test"`
 - **Next action:** Record each user-run check as passed, failed, or pending after the user reports the result. Do not perform gameplay verification on the user's behalf.
+
+### Terrain tools menu button — 24 December 2026
+
+- **Change:** Optional Earthworks button in the Terrain tools menu through Vanilla UI Extender (D185). The panel opens after the release of the mouse button.
+- **Launcher:** Hidden while the Terrain tools button is registered (D186).
+- **Build:** `0.16.109-r8-5b-terraintools`, player x64 build. All ctest tests passed.
+- **Icon:** From `0.16.110-r8-5b-item-icon`, the icon is in `media_soviet\gui` of the Workshop item. The installer puts no icon into the game folders. Vanilla UI Extender 1.21 or later is necessary.
+- **Install:** Close the game. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "D:\dev\earthworks-mod\scripts\Install-TesmioPlugin.ps1" -GameRoot "D:\SteamLibrary\steamapps\common\SovietRepublic"`. Vanilla UI Extender must be installed and enabled.
+- **In-game checks (all pending):** (1) Terrain tools shows the Earthworks heading and icon. (2) A click opens the Projects window. No control in the window operates from that click. The camera and the mouse work normally after the click. (3) Minimize the window and click the button again. The window is restored and stays open. (4) The on-screen button is hidden. Clicks at its old position go to the game. Ctrl+comma still works. (5) Without Vanilla UI Extender, the game starts, the on-screen button shows and the log has one line about the missing button.
+
+### Native UI imports behind other plugins — 25 December 2026
+
+- **Reported issue:** Vehicle Production Manager patches the import slot of the native panel draw function during startup. Earthworks then logged `native UI import mismatch`, drew the wireframe in the foreground and did not install the native UI click occlusion.
+- **Change:** `InstallGameUnderlay` accepts an import slot that points to executable code in a loaded module. It keeps that function in the call chain and writes the module name and the address to the log. Other unknown slot values are rejected as before. The export, slot and RVA checks did not change.
+- **Build:** `0.16.111-r8-5b-draw-chain`, player x64 build. All 34 ctest tests passed, which include the new `import_chain_test`. DLL SHA-256: `044BF358BF1526153754A3C904C53BD8857AD28F76B4F37D11D20FA12FD10F5C`. Not checked in the game yet. The agent did not install the DLL.
+- **In-game checks (all pending):** (a) The log has `chains to VehicleProductionManager.dll`, `native UI terrain underlay installed` and `native UI click occlusion installed`. (b) Open a game window above a visible Site wireframe. The window covers the lines. (c) With a Site drawing tool active, click a game window above the map. No Site point is placed. A click on free terrain places one point. (d) The factory window still shows the dimmed controls of a factory that Vehicle Production Manager controls. (e) Repeat (b) without Vehicle Production Manager.
+
+### Terrain tools shortcuts and independent windows — 26 December 2026
+
+- D187 and D188 add **New Site** and **Blueprint Library** in the Earthworks section. The Site editor shows the Project name if Projects is closed or minimized. **Close Projects** leaves the editor and library open. The editor X still discards an unsaved draft.
+- The player x64 build is `0.16.112-r8-5b-quick-access`. The build check verified the three Tesmio exports. All 34 non-game checks passed after a correction to the order of the translation keys. Menu tests cover the item order, callbacks, mouse release, missing icons, invalid world and missing Project selection.
+- Installed the DLL in `tesmioloader\plugins`. Its SHA-256 matches the build at `E9B542A3895D75552FCD92C8CEE4F691E5AFF180EAAB067FDAB0B2102E98B848`. All three PNG files in `media_soviet\workshop_wip\3839682596\media_soviet\gui` match the source files. No Workshop upload.
+- Launch with `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "D:\dev\earthworks-mod\Launch-Game.ps1" -GameDirectory "D:\SteamLibrary\steamapps\common\SovietRepublic" -RuntimeDirectory "D:\SteamLibrary\steamapps\common\SovietRepublic\tesmioloader"`. Use a disposable republic.
+- **Pending 1.** Open Terrain tools. Verify the excavator, green plus and blue drawings appear in that order. Click the excavator. Projects must open. The separate on-screen launcher must be hidden.
+- **Pending 2.** With no Project selected, click the plus. Projects must open. Select or create a Project and close Projects. Click the plus again. Only the Site editor must open. The menu click must not place a point.
+- **Pending 3.** Add two points. Press Escape once. Minimize the editor and click the plus. Both points must remain. Complete and save the Site. Repeat with Projects minimized. It must stay minimized.
+- **Pending 4.** Close the Site editor. Click the blue drawings. Search and scroll in the library. The camera must not zoom. Open and close Projects. The library must stay open with the same search. Minimize the library and click its shortcut to restore it.
+- **Pending 5.** With Projects closed and no draft active, select a saved Blueprint. Click **Place directly on map**. Move the pointer and use Ctrl + mouse wheel. The preview must follow the pointer and rotate. Press Escape. Placement must stop and the library must remain open. Repeat and click clear ground. The new plan must appear without starting work.
+- Player review is pending. The agent did not launch the game. Check the loader log after the user reports the results.
+
+### Vanilla UI Extender notice — 26 December 2026
+
+- D189 records the user's choice. Show the notice once per game session when the first republic loads. Keep the existing controls. The notice uses the Earthworks language. Terrain and facility warnings have priority. A missing icon alone does not trigger the notice.
+- **Passed outside the game.** Player build `0.16.113-r8-5b-extender-notice` passed the x64 and Tesmio export checks. All 34 CTest checks passed. They include the extender API check, notice state and translations. The installed DLL in `tesmioloader\plugins` matches the build. SHA-256 `9839705FB56936EDAA514139297FF8369A353C220C27915E9EB0998A4BF50B6B`. No loader settings or Workshop files changed.
+- **Launch command.** Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "D:\dev\earthworks-mod\Launch-Game.ps1" -GameDirectory "D:\SteamLibrary\steamapps\common\SovietRepublic" -RuntimeDirectory "D:\SteamLibrary\steamapps\common\SovietRepublic\tesmioloader"` after each change in the launcher. Use a disposable republic.
+- **Pending 1.** With the game closed, disable Vanilla UI Extender in TesmioLoader. Keep Earthworks enabled. Start the game. Expect no notice at the main menu. Load the republic. After any save warnings, expect one notice with the required version and both ways to open Projects.
+- **Pending 2.** Select **OK**. Click the on-screen Earthworks button. Close Projects and press **Ctrl+comma**. Both controls must open Projects. Reload the save in the same game session. The notice must stay closed.
+- **Pending 3.** Restart with the extender still disabled. The notice must return after load. Press **Escape**. Only the notice must close. Repeat with **X**.
+- **Pending 4.** Close the game. Enable Vanilla UI Extender 1.21 or later again. Restart and reload. Expect no notice, three Earthworks buttons in Terrain tools and no separate launcher button.
+- The agent did not launch the game. Player review is pending. Check the loader log and record each result after the user replies.
+
+### Terrain tools window controls — 26 December 2026
+
+- **Previous build.** The player reported that all three buttons lacked a close action and an open indicator. The loader log for Earthworks 0.16.112 and Vanilla UI Extender 1.25.1 records `terraintools inserted 3 of 3 buttons` at 06:41:53. The three buttons were present. Other checks for that build remain pending.
+- **Changes.** D190 and D191. Clicking an open button closes that window. Clicking a minimized window's button restores it. New Site refers to the draft editor. After Save Site, the plus can start another draft. A hidden draft keeps its points, shape, grid setting and name. Drawing stops. The editor X still discards an unsaved draft.
+- **Passed outside the game.** Earthworks `0.16.114-r8-5b-window-toggles` passed the x64 and export checks and all 34 CTest checks. Vanilla UI Extender `1.26.0` passed its build and eight local test programs. The API headers match. The local TesmioLoader DLLs and six PNGs in the Earthworks test item match the builds and source files. No Workshop upload.
+- **Installed SHA-256.** Earthworks `2013D1007445335DB5E0393B2F72DE760944BA2EECFDF28353C67264DA6ED043`. Vanilla UI Extender `F341549FBDFA00072C3AAB890049354C2C2700241B1B19CF290CD859D3D48247`.
+- **Launch.** Use a disposable republic. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "D:\dev\earthworks-mod\Launch-Game.ps1" -GameDirectory "D:\SteamLibrary\steamapps\common\SovietRepublic" -RuntimeDirectory "D:\SteamLibrary\steamapps\common\SovietRepublic\tesmioloader"`.
+- **Pending 1.** Select or create a Project and close Projects. Open the three windows from Terrain tools. Check that each light comes on. Click each button again. Check that only its window closes and its light goes out.
+- **Pending 2.** Minimize each window in turn. Its light must stay on. Click its button to restore it. Press Ctrl+comma with Projects closed. Its light must come on. Close Projects with X. Its light must go out.
+- **Pending 3.** Start a Site, name it and place two points. Click the plus to close it. Check that the preview and light go away and drawing stops. Click the plus again. Check the name and both points. Finish the Site and save it. The plus light must go out. Click the plus to start a new draft.
+- **Pending 4.** Discard the draft. Start Blueprint placement and click the library button. Check that placement stops, the library closes and its light goes out. Reload the disposable save. Check the three buttons and lights again.
+- The agent did not run the game. Check the loader log and record the results after the player replies.
+
+### Short Vanilla UI Extender notice — 26 December 2026
+
+- D192 replaces the text from D189 in all three languages. The English message reads “Earthworks now requires Vanilla UI Extender for its menu buttons.”
+- **Passed outside the game.** Build `0.16.115-r8-5b-short-notice` passed the x64 and export checks and all 34 CTest checks. The version and all three texts are in `build\0.16.115-r8-5b-short-notice\EarthworksPlanning.dll`. SHA-256 `348EEFAAF5DDEC454B62F487642353E0604C6B50E2697FB34DB8E40FB3C14432`.
+- **Installation pending.** Another process held the local DLL open. The installed build remained at 0.16.114.
+- **Pending in game.** After installation, disable Vanilla UI Extender in TesmioLoader. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "D:\dev\earthworks-mod\Launch-Game.ps1" -GameDirectory "D:\SteamLibrary\steamapps\common\SovietRepublic" -RuntimeDirectory "D:\SteamLibrary\steamapps\common\SovietRepublic\tesmioloader"`. Load a disposable republic. Expect only the new sentence. Select OK and reload. The notice must stay closed. Enable the extender again after the check.
+
+### Vanilla UI Extender notice at startup — 26 December 2026
+
+- D193 supersedes the first-republic timing in the previous checks. The plugin checks for the extender at startup. The overlay can show the short notice as soon as the game draws its first visible frames. Loading a republic closes an open notice. The facility scan and save warnings are independent of this notice.
+- **Passed outside the game.** Build `0.16.116-r8-5b-startup-notice` passed the x64 and export checks and all 34 CTest checks. The DLL contains the short text in all three languages. The copy in `tesmioloader\plugins` matches the build. SHA-256 `729C43E4C5B623862B25E3859CD063796AC734E5F0B945D46DA26F72A58D5F6B`. This build includes the text from 0.16.115. No separate installation of that build is necessary.
+- **Launch.** With the game closed, disable Vanilla UI Extender in TesmioLoader and keep Earthworks enabled. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "D:\dev\earthworks-mod\Launch-Game.ps1" -GameDirectory "D:\SteamLibrary\steamapps\common\SovietRepublic" -RuntimeDirectory "D:\SteamLibrary\steamapps\common\SovietRepublic\tesmioloader"`.
+- **Pending 1.** Before you load a republic, check for one short notice. Select **OK**. No menu item behind it must activate.
+- **Pending 2.** Load a disposable republic. Check that the on-screen button and Ctrl+comma open Projects. Return to the main menu. The notice must stay closed throughout.
+- **Pending 3.** Restart with the extender still disabled. Press **Escape** to close the notice. Check that the game stays open. Repeat with **X**.
+- **Pending 4.** Close the game. Enable Vanilla UI Extender 1.21 or later and restart. Expect no notice at startup or when you load the republic.
+- The agent did not launch the game. Check the loader log and record the results after the player replies.
+
+### Main menu timing for the extender notice — 26 December 2026
+
+- D194 replaces the earlier timing check. The existing panel draw hook identifies the main menu by its screen number and a draw of the menu panel with at least one row. The first menu frame has no notice. A second consecutive menu frame permits the notice. Leaving the menu closes it. A republic load prevents any later notice in that session.
+- **Static checks passed.** The installed game executable matches the 1.2.0.9 index entry `3eb4649c01c6`. The menu object, screen field, row count and draw signatures match. The panel call at RVA `2902D6` uses the import at `8B1900`. The screen field at `A23F94` must be 1. If detection fails, the notice stays off. No new hook is necessary.
+- **Build and installation passed.** Build `0.16.117-r8-5b-main-menu-notice` passed the x64 and export checks and all 34 CTest checks. These include 500 frames without a menu, an isolated menu frame, dismissal and a direct republic load. The local TesmioLoader DLL matches the build. SHA-256 `5E18616F04C5BBF05F3440C06E016F33F90514B8C60440CBC8B56A2CCAA1DD4F`.
+- **Launch.** With the game closed, disable Vanilla UI Extender in TesmioLoader and keep Earthworks enabled. Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "D:\dev\earthworks-mod\Launch-Game.ps1" -GameDirectory "D:\SteamLibrary\steamapps\common\SovietRepublic" -RuntimeDirectory "D:\SteamLibrary\steamapps\common\SovietRepublic\tesmioloader"`.
+- **Pending 1.** Watch startup. No notice should appear on a loading screen. When the main menu is visible, expect the short notice. Select **OK**. No menu item behind it should activate.
+- **Pending 2.** Load a disposable republic, then return to the main menu. The notice must stay closed.
+- **Pending 3.** Enable Vanilla UI Extender 1.21 or later again and restart. Expect no notice.
+- The agent did not launch the game. After the player replies, check the loader log for `main menu detected. Showing Vanilla UI Extender notice.` and record each result.
+
+### Local installation of 0.16.115 — 26 December 2026
+
+- The user requested 0.16.115 if it included the button changes. The archived build contains all three pairs of button icons by path. The six installed PNGs match the project files.
+- **Installation passed.** Replaced the local 0.16.117 DLL with `0.16.115-r8-5b-short-notice`. The installed SHA-256 matches the archived build at `348EEFAAF5DDEC454B62F487642353E0604C6B50E2697FB34DB8E40FB3C14432`. Vanilla UI Extender 1.26.0 remains enabled. The source and archived 0.16.117 build are unchanged.
+- **In-game checks pending.** Use the launch command and window checks under Terrain tools window controls. The 0.16.115 notice follows D192. The later timing changes in D193 and D194 do not apply to this installed build.
+
+### Terrain tools artwork — 29 December 2026
+
+- **D195.** The new drawings show an excavator above a cut, a survey plot with a plus, and a rolled blueprint. A green light in the upper right shows an open window. The drawings use a parchment background and fine hatching. The generator does not read or copy native assets.
+- **Source.** Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "D:\dev\earthworks-mod\scripts\Generate-ButtonIcon.ps1"` to generate the six PNGs in `assets\gui` from `scripts\EarthworksMenuArt.cs`.
+- **Passed outside the game.** Compared the icons with native terrain, construction and copy tools at 96, 64 and 48 pixels. Windows PowerShell and PowerShell Core generated identical PNGs. Each pair has transparent margins and measures 96 by 96 pixels. Differences between each pair are confined to the light. The six files in local item `3839682596\media_soviet\gui` match the generated PNGs. The installed DLL remains `0.16.115-r8-5b-short-notice`. No Workshop upload.
+- **Launch.** Run `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "D:\dev\earthworks-mod\Launch-Game.ps1" -GameDirectory "D:\SteamLibrary\steamapps\common\SovietRepublic" -RuntimeDirectory "D:\SteamLibrary\steamapps\common\SovietRepublic\tesmioloader"`.
+- **Pending 1.** Load a disposable republic, select a Project and close Projects. In Terrain tools, compare the three new icons with the adjacent buttons. Check for missing textures, clipping and legibility.
+- **Pending 2.** Click each button. Check that the corresponding window opens and its light comes on. Minimize the window. Its light must stay on. Restore it and click the same button to close it. Its light must go out. The agent did not run the game.
+
+### Terrain tools fallback and local staging — 29 December 2026
+
+**Build `0.16.118-r8-5b-launcher-fallback`.** D196 and D197 apply. The previous registration check could hide the launcher before the game added the buttons. Earthworks now checks the Terrain tools menu once when a republic is ready. A new load or an extender menu reset invalidates that result. The check reads the menu and does not change it. The separate launcher stays available unless Earthworks confirms all three registered buttons. The indicators are optional.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Windows x64 release | Passed | The DLL exports all three Tesmio entry points. All 35 CTest checks passed. See `build\windows-x64\Testing\Temporary\LastTest.log`. All seven binding checks matched the installed game file for 1.2.0.9. |
+| Menu and service simulations | Passed | Tested no consumer, no service, older API sizes, rejected registration, missing base and alternate icons, incomplete menu insertion, duplicate IDs, invalid lists, unreadable memory, signature mismatch and a reset during the check. Only a complete menu hid the launcher. |
+| Input simulations | Passed | After editor close, a click on Site B left the target of A at 5 m. A valid sample set B to the test value of 15 m. Switching Sites cancelled sampling. Escape closed the Project dialog without a discard command. Restoring a minimized draft sent no drawing command. |
+| Package failure check | Passed | An isolated copy lacked `earthworks_blueprints_open.png`. The script stopped before it changed any of the 68 files. |
+| Workshop item `3839682596` | Passed | PowerShell 7 reproduced all three existing facility images. All 68 package files matched by SHA-256. The item retained three `.bbox` and three `.fire` files. It contains six 96 × 96 menu icons, three facilities, nine translation files, one DLL, the RML manifest, both installers, the player guide, release documents and licenses. |
+| Local installation | Passed | The DLL in `tesmioloader\plugins` replaced 0.16.115. The build, installed DLL and WIP DLL have SHA-256 `E17223F4A14C68C23AAF9CE55D8C274F1A1B26C195EDBA2FDC667A465D733FEA`. The RML manifest and player guide identify 0.16.118. |
+| Unchanged files | Passed | Checked the subscribed item, `workshopconfig.ini`, `previewimage.png`, `tesmioloader.ini` and Vanilla UI Extender 1.26.5. The updated description is in `description.txt`. No tag or upload. |
+
+#### Original player checklist for 0.16.118
+
+**Pending.** The agent did not start the game. Use a disposable republic with the Earthworks buildings enabled. Use TesmioLoader only. Keep the simulation paused and do not start terrain work. Run this command for each start.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "D:\dev\earthworks-mod\Launch-Game.ps1" -GameDirectory "D:\SteamLibrary\steamapps\common\SovietRepublic" -RuntimeDirectory "D:\SteamLibrary\steamapps\common\SovietRepublic\tesmioloader"
+```
+
+1. **Pending — menu.** Start with Vanilla UI Extender enabled. Load the disposable republic. Open **Terrain tools**. Expect the excavator, plus and blueprint buttons and no separate launcher. Click each button. Expect Projects, New Site and Blueprint Library respectively. Select a Project before you use the plus. Check the green indicators with 1.26 or later. Close the library.
+2. **Pending — draft.** In New Site, select **Free draw**. Put two points more than 5 m apart. Press Escape to pause. In Projects, select **Rename Project** and press Escape. Only the dialog must close. Minimize the draft. Click the plus and then the map. The draft must still have two points. Use the editor **X** to discard only this test draft.
+3. **Pending — sampling.** Save two separate visible rectangles A and B in the same Project. Open A and note a point height. Select that point and click **Sample selected**. Close the editor with **X** before selecting a height. Click inside B. B must open. Reopen A and verify that the point height did not change.
+4. **Pending — reload.** Reload the disposable republic with the extender enabled. Check the three buttons and the launcher again. Press **Ctrl+comma** to toggle Projects.
+5. **Pending — fallback.** Exit the game. Disable only Vanilla UI Extender in TesmioLoader. Restart. Expect one notice at the main menu. Dismiss it and load the disposable republic. Open Projects with the separate Earthworks button at its saved position. Press **Ctrl+comma** to close and reopen Projects. Return to the main menu. The notice must stay closed. Exit and enable the extender again.
+
+### Workshop release of 0.16.118 — 29 December 2026
+
+The player confirmed that the in-game check was complete and approved the release of `0.16.118-r8-5b-launcher-fallback`. Decisions D198 and D199 apply. The agent did not run the game. The checklist above gives the original test steps.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Player acceptance | Passed | The player confirmed that the build was ready for release. |
+| Workshop extender and Terrain tools | Passed | The 19:04 session of TesmioLoader 0.4.6 loaded local Earthworks 0.16.118 and Vanilla UI Extender 1.26.5 from item `3865934143`. Log lines 290–292 show the three registrations. At 19:05:28, line 1315 confirms all three buttons in Terrain tools and the decision to hide the launcher. |
+| Individual click, indicator, draft, sampling, reload and fallback checks | Pending individual results | The player approved the build as a whole. The log does not establish each result separately. |
+| Build and package | Passed | The x64 build and all 35 CTest checks passed. The DLL matched the player build recorded above. All 68 package files matched the staged item. The six existing building cache files stayed in place. Only the description changed in the local item configuration. |
+| SteamCMD upload | Passed | At 19:14:36, SteamCMD recorded success for [Earthworks](https://steamcommunity.com/sharedfiles/filedetails/?id=3839682596) with manifest `1649321578126696188`. The public Steam API returned the same manifest and description. |
+| Required Items | Passed | The user added Vanilla UI Extender. The public page lists both TesmioLoader `3773169177` and Vanilla UI Extender `3865934143`. |
+
+The [public change note](https://steamcommunity.com/sharedfiles/filedetails/changelog/3839682596) matches the approved text. “Vanilla UI Extender is now required. Support without it is temporary.”

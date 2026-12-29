@@ -39,7 +39,7 @@ ImVec2 SectionXY(sd::XY p){return {static_cast<float>(p.x),static_cast<float>(p.
 void SectionHelp(const char* id,const char* text){const float n=InfoIconDiameter();ImGui::SameLine();const std::string fallback=std::string("i")+id;GameIconButton(id,nullptr,fallback.c_str(),text,{n,n});}
 void DrawSectionMap(const Snapshot& s){
     auto& u=sectionUi;
-    if(!panelOpen||!sectionOpen||!s.siteEditorOpen||!s.ready||u.generation!=s.generation||u.project!=s.selectedNamedProjectId||u.site!=(s.creatingSite?0:s.editingSiteId))return;
+    if(!sectionOpen||!s.siteEditorOpen||!s.ready||u.generation!=s.generation||u.project!=s.selectedNamedProjectId||u.site!=(s.creatingSite?0:s.editingSiteId))return;
     const ImU32 color=u.mode==0?IM_COL32(75,160,245,255):u.mode==1?IM_COL32(185,125,235,255):IM_COL32(248,168,60,255);
     auto* draw=ImGui::GetBackgroundDrawList();
     auto line=[&](Point a,Point b){ImVec2 x{},y{};a.y+=0.12f;b.y+=0.12f;if(Project(s,a,&x)&&Project(s,b,&y))draw->AddLine(x,y,color,2.5f);};
@@ -180,7 +180,7 @@ void DrawSectionProfile(SectionUi& u,const Snapshot& s,bool canEdit,float reques
 }
 void DrawSectionEditor(const Snapshot& s,ImVec2 display){
     auto& u=sectionUi;const auto& plan=s.editorPlan;
-    if(!panelOpen||!sectionOpen||!s.ready||!s.siteEditorOpen||!plan.complete){if(u.active)CloseSection(s);return;}
+    if(!sectionOpen||!s.ready||!s.siteEditorOpen||!plan.complete){if(u.active)CloseSection(s);return;}
     const uint64_t site=s.creatingSite?0:s.editingSiteId;
     if(!u.active||u.generation!=s.generation||u.project!=s.selectedNamedProjectId||u.site!=site){if(u.active)CloseSection(s);u.active=true;u.generation=s.generation;u.project=s.selectedNamedProjectId;u.site=site;u.revision=s.revision;u.mode=0;u.fraction=50;u.point=static_cast<int>(s.selectedSitePoint)+1;u.pointEdit=false;u.status.clear();ResetSectionEdit(u,plan);}
     if(u.applyPending&&s.sectionApplyResponse==u.applyPending){u.applyPending=0;u.status=s.sectionApplySuccess?std::string{}:s.sectionMessage;if(s.sectionApplySuccess)ResetSectionEdit(u,plan);}

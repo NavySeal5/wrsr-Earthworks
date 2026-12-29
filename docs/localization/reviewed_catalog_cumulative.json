@@ -1096,10 +1096,10 @@
     ]
   },
   {
-    "original": "Close planning",
-    "en": "Close planning",
-    "de": "Planung schließen",
-    "ru": "Закрыть планирование",
+    "original": "Close Projects",
+    "en": "Close Projects",
+    "de": "Projekte schließen",
+    "ru": "Закрыть проекты",
     "source_locations": [
       "src/ui/overlay.cpp:1719:23"
     ]
@@ -6747,5 +6747,17 @@
     "source_locations": [
       "src/ui/blueprint_overlay.inl"
     ]
+  },
+  {
+    "original": "Earthworks | Terrain tools",
+    "en": "Earthworks | Terrain tools",
+    "de": "Earthworks | Geländewerkzeuge",
+    "ru": "Earthworks | Инструменты ландшафта"
+  },
+  {
+    "original": "terrainTools.extenderUnavailable",
+    "en": "Earthworks now requires Vanilla UI Extender for its menu buttons.",
+    "de": "Earthworks benötigt jetzt Vanilla UI Extender für die Menüschaltflächen.",
+    "ru": "Для кнопок Earthworks в меню теперь нужен Vanilla UI Extender."
   }
 ]
