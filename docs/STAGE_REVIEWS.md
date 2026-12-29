@@ -1290,3 +1290,13 @@ The player confirmed that the in-game check was complete and approved the releas
 | Required Items | Passed | The user added Vanilla UI Extender. The public page lists both TesmioLoader `3773169177` and Vanilla UI Extender `3865934143`. |
 
 The [public change note](https://steamcommunity.com/sharedfiles/filedetails/changelog/3839682596) matches the approved text. “Vanilla UI Extender is now required. Support without it is temporary.”
+
+### Direct Workshop loading — 29 December 2026
+
+The user confirmed that TesmioLoader loads both plugins from Steam Workshop. D200 replaces the manual installation instructions for subscribers. The existing session log gives the following results. The agent did not start or control the game.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Earthworks | Passed | At 19:26:18, TesmioLoader 0.4.6 loaded Earthworks `0.16.118-r8-5b-launcher-fallback` from `workshop\content\784150\3839682596\plugins\EarthworksPlanning.dll`. The DLL hash matched the release. |
+| Vanilla UI Extender | Passed | The same session loaded version 1.26.5 from `workshop\content\784150\3865934143\plugins\VanillaUIExtender.dll`. |
+| Terrain tools | Passed | The log shows all three registrations at 19:26:18. Earthworks found all three buttons in the menu at 19:27:24 and hid the separate launcher. |

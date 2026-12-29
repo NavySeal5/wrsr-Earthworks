@@ -14,10 +14,12 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "D:\dev\earthworks-mod\L
 
 The test runtime loads the local Earthworks DLL and puts `tesmioloader.log` in the test runtime folder. Keep the Earthworks Workshop subscription for the building assets. Check the log for the loaded DLL version and path before you start the republic check.
 
-## Install the packaged build
+## Test the local 0.16.69 package
+
+These steps apply only to the historical test build. For the current release, follow the [Steam Workshop instructions](PLAYER_INSTALLATION.md#installation-and-updates).
 
 1. Close the game and TesmioLoader. Keep the Earthworks Workshop subscription for the building assets.
-2. For a local test build, move any older Earthworks DLL from the subscribed item's `plugins` folder to a backup folder outside that item. TesmioLoader v0.4.6 also scans Workshop items. The Steam item ID for Earthworks is `3839682596`.
+2. Leave the subscribed item intact. TesmioLoader loads the local test DLL in `tesmioloader\plugins` before the copy in the Earthworks Workshop item.
 3. Run `Install-TesmioPlugin.cmd` from the test build folder. If Steam discovery selects a different loader installation, run `Install-TesmioPlugin.ps1 -GameRoot <folder>` with the folder that contains the v0.4.6 launcher. Start that launcher. Use TesmioLoader only for this session.
 4. Check `tesmioloader.log` beside the loader configuration. Expect one Earthworks entry for `0.16.69-wrsr-1.2.0.9` from the intended `plugins` folder. Check for the frame, world-load, office assignment and vehicle slot installation message, the native terrain-overlap guard, and the native UI click occlusion message. The cursor draw signature count must be `30/30`.
 

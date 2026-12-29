@@ -12,7 +12,7 @@ These instructions record the user's explicit workflow preferences for this proj
 
 - Read IMPLEMENTATION_PLAN.md, docs/DECISIONS.md and docs/STAGE_REVIEWS.md before implementing a stage. The revised staged plan supersedes docs/archive/.
 - TesmioLoader is the primary host. RML remains an optional fallback. The plugin uses Tesmio API 4 under either host. Do not load the plugin through both hosts in one game session.
-- TesmioLoader does not load the plugin from a Workshop package path. Use `Install-TesmioPlugin.ps1` or copy the DLL to the game directory's `plugins` folder. Do not claim that Workshop subscription installs the Tesmio plugin automatically.
+- TesmioLoader loads Earthworks and Vanilla UI Extender directly from subscribed Steam Workshop items. Tell players to subscribe to both plugins and enable them in TesmioLoader. Steam installs and updates both plugins. Reserve manual DLL installation for local development builds. A DLL in `tesmioloader\plugins` takes priority over the Workshop copy.
 - Do not gate Tesmio plugin loading on the game executable timestamp or a whole-file hash. Native runtime hooks still validate their target signatures before patching. If a hook does not match, keep the affected feature disabled and report the failure.
 - Implement one authorized stage at a time. Every stage ends with an identifiable build, a short in-game checklist, observed evidence and a pause for user review.
 - Do not start implementing the next stage until the user explicitly accepts the current stage and authorizes progression. A single reply such as "works, continue" is sufficient; do not ask twice for the same authorization.

@@ -6,15 +6,21 @@ The extended planning tools include slope values in degrees and percent, precise
 
 For installation, controls and feature explanations, start with the [player README (DE/EN/RU)](docs/PLAYER_INSTALLATION.md). Read the [compatibility notes](COMPATIBILITY.md), [known issues](KNOWN_ISSUES.md), and [change log](CHANGELOG.md) before using or updating the mod. See the [documentation index](docs/INDEX.md) for developer notes and stage records.
 
+## Install from Steam Workshop
+
+**TesmioLoader loads Earthworks and Vanilla UI Extender directly from Steam Workshop.** Steam installs and updates both plugins. You do not need to run a plugin installer or copy DLLs.
+
+1. Close the game and the launcher. For game version 1.2.0.9 (Windows x64, DirectX 11.1), set up [TesmioLoader 0.4.6](https://steamcommunity.com/sharedfiles/filedetails/?id=3773169177) once if needed.
+2. Subscribe to [Earthworks](https://steamcommunity.com/sharedfiles/filedetails/?id=3839682596) and [Vanilla UI Extender](https://steamcommunity.com/sharedfiles/filedetails/?id=3865934143). Both are required. Wait for Steam to finish both downloads.
+3. Enable both plugins in TesmioLoader. Start the game from the launcher and open **Terrain tools**.
+
+**Switching from a manual installation.** Local DLLs take priority. With the game and launcher closed, move any local copies of `EarthworksPlanning.dll` and `VanillaUIExtender.dll` out of `tesmioloader\plugins`. Leave the Workshop folders intact. After you restart, check the paths in [the loader log](COMPATIBILITY.md#loader-setup).
+
+Use **Terrain tools** to open Projects, New Site and Blueprint Library. A green light shows which windows are open. Open the Blueprint Library once to import older templates into `%LOCALAPPDATA%\EarthworksPlanning\Blueprints`. The originals stay in place. If a menu button is missing, use the separate Earthworks button or **Ctrl+comma**. Support without the extender is temporary.
+
 ## Loader support
 
-TesmioLoader is the primary loader. Republic Mod Loader (RML) is retained as a fallback path, but is not verified for game 1.2.0.9 and this version of Earthworks. Do not load the plugin through both loaders in the same game session.
-
-Earthworks targets game 1.2.0.9 (Windows x64, DirectX 11.1) with TesmioLoader v0.4.6 (API 4). Subscribe to get the files. Run `Install-TesmioPlugin.cmd` from the Workshop item or copy `plugins\EarthworksPlanning.dll` to `tesmioloader\plugins` and enable Earthworks. Update the local DLL after each release. Check its version and path in `tesmioloader.log`. Open the Blueprint Library once to migrate existing templates to `%LOCALAPPDATA%\EarthworksPlanning\Blueprints`. The original files stay in place. See [player installation](docs/PLAYER_INSTALLATION.md) and [Tesmio playtest setup](docs/TESMIO_PLAYTEST.md).
-
-Earthworks now requires [Vanilla UI Extender](https://steamcommunity.com/sharedfiles/filedetails/?id=3865934143). Subscribe to it and enable it in TesmioLoader. Open Projects, New Site and Blueprint Library from **Terrain tools**. A green light shows which windows are open. If a button is missing, use the separate Earthworks button or **Ctrl+comma**. Support without the extender is temporary.
-
-The retained RML fallback uses `plugins/EarthworksPlanning.rml.json` beside the DLL. Its manifest still lists game 1.1.1.13. For the retained RML diagnostic path, both the plugin and Workshop content must be enabled in the RML playlist; this is not a confirmed installation route for 1.2.0.9.
+TesmioLoader is the primary loader. Republic Mod Loader (RML) is an unverified fallback for game 1.2.0.9. Its manifest, `plugins/EarthworksPlanning.rml.json`, still lists game 1.1.1.13. Use only one loader per game session. See [Tesmio playtest setup](docs/TESMIO_PLAYTEST.md) for local development builds.
 
 The plugin loads through TesmioLoader API 4 without checking the game executable timestamp or whole-file hash. Each native hook still checks its target signature before patching.
 
@@ -46,7 +52,7 @@ The release builder reads native donor configuration from the game's `media_sovi
 
 ## Local Tesmio development launch
 
-Build the developer UI with `scripts/Build-DeveloperUI.ps1`. With Steam running, close the game and the project-local TesmioLoader window. Run `launch-prototype.cmd`. It stages the developer plugin and facility assets, enables Earthworks in the isolated Tesmio configuration, then opens the project-local launcher. It does not start a game session or load a save. Errors pause the command window.
+For local development only, `launch-prototype.cmd` expects the game in the parent folder of the checkout. It copies a local DLL into the installed loader's `plugins` folder, enables Earthworks and opens the launcher. The local DLL takes priority over the Workshop copy. To use the developer UI, build it with `scripts/Build-DeveloperUI.ps1` and run `launch-prototype.cmd -DeveloperUI`. Keep Steam running and close the game and launcher before you run the script.
 
 Use `launch-rml-fallback.cmd` to open the retained RML diagnostic path. `launch-diagnostics.cmd` remains a legacy alias for that fallback.
 

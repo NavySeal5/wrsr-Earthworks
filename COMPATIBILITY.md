@@ -12,11 +12,20 @@ The player approved this build for release with Vanilla UI Extender 1.26.5. Comp
 
 ## Loader setup
 
-Install TesmioLoader and subscribe to Earthworks. Run `Install-TesmioPlugin.cmd` from the Workshop item. For a manual installation, copy `plugins\EarthworksPlanning.dll` to `tesmioloader\plugins` and enable Earthworks. A local copy takes priority. Check the version and path in `tesmioloader.log` after each update.
+Set up [TesmioLoader 0.4.6](https://steamcommunity.com/sharedfiles/filedetails/?id=3773169177) once. Subscribe to [Earthworks](https://steamcommunity.com/sharedfiles/filedetails/?id=3839682596) and [Vanilla UI Extender](https://steamcommunity.com/sharedfiles/filedetails/?id=3865934143). Both plugins are required. Enable them in TesmioLoader and start the game through the launcher. TesmioLoader loads both plugins directly from Steam Workshop. Steam handles installation and updates.
 
-[Vanilla UI Extender](https://steamcommunity.com/sharedfiles/filedetails/?id=3865934143) is required. Subscribe to the Workshop item and enable the plugin in TesmioLoader. The three Terrain tools buttons need version 1.21 or later. The green indicators need 1.26 or later. Version 1.26.1 and later can tell Earthworks when the game rebuilds the menu.
+To check which copy loaded, find the version and the path after `from` in `tesmioloader\tesmioloader.log`. The default Workshop paths end as follows.
 
-**Temporary backward compatibility.** If the extender is unavailable or Earthworks cannot confirm all three buttons in Terrain tools, the separate Earthworks button stays visible. **Ctrl+comma** also opens Projects. A manual copy of the extender in `tesmioloader\plugins` takes priority over the Workshop copy.
+| Plugin | Path in the Steam library |
+|---|---|
+| Earthworks | `steamapps\workshop\content\784150\3839682596\plugins\EarthworksPlanning.dll` |
+| Vanilla UI Extender | `steamapps\workshop\content\784150\3865934143\plugins\VanillaUIExtender.dll` |
+
+A DLL in `tesmioloader\plugins` takes priority over its Workshop copy. If the log shows an old local copy, close the game and launcher. Move that DLL out of `tesmioloader\plugins` and restart. Leave the subscribed files in place.
+
+The three Terrain tools buttons need Vanilla UI Extender 1.21 or later. The green indicators need 1.26 or later. Version 1.26.1 and later can tell Earthworks when the game rebuilds the menu.
+
+**Temporary backward compatibility.** If the extender is unavailable or Earthworks cannot confirm all three buttons in Terrain tools, the separate Earthworks button stays visible. **Ctrl+comma** also opens Projects.
 
 Republic Mod Loader (RML) 1.0.1 is retained as a fallback implementation, not a confirmed installation route for game 1.2.0.9. Its retained manifest lists game 1.1.1.13. Do not enable Earthworks in both loaders during the same game session.
 

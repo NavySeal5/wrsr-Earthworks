@@ -4,11 +4,13 @@ The playtest package contains Earthworks Planning and the Small, Medium, and Lar
 
 The playtest package contains runtime building files, the Tesmio plugin DLL, the RML fallback manifest, the Tesmio plugin installer, and setup instructions. It does not include source models, debug symbols, or diagnostic probes.
 
-## Primary setup: TesmioLoader
+## TesmioLoader setup
 
-TesmioLoader must be installed in the game directory. Workshop subscription alone does not install the DLL into TesmioLoader. Follow [Tesmio playtest setup](TESMIO_PLAYTEST.md) to install the DLL in the loader's `plugins` folder and enable it.
+For the [published release](PLAYER_INSTALLATION.md#installation-and-updates), subscribe to Earthworks and Vanilla UI Extender. Enable both plugins in TesmioLoader. It loads them directly from Steam Workshop. Steam handles updates.
 
-The local development launcher stages the plugin into the project-local Tesmio runtime and starts the Tesmio launcher. Run `launch-prototype.cmd` only after building the player plugin. The launcher does not start a game session. Use a disposable save for the in-game check.
+For an [unpublished test build](TESMIO_PLAYTEST.md#local-development-builds-only), use the local test package. TesmioLoader does not load DLLs from `workshop_wip`.
+
+The [development launcher](../README.md#local-tesmio-development-launch) stages a local plugin in the installed TesmioLoader and opens the launcher. Use a disposable save for the in-game check.
 
 ## Optional fallback: RML
 
@@ -16,7 +18,7 @@ The package includes `plugins/EarthworksPlanning.rml.json` for RML. Add the pack
 
 ## Rebuild the package
 
-1. Close the game and the project-local loader.
+1. Close the game and TesmioLoader.
 2. Build the player plugin with `scripts/Build.ps1`.
 3. Run `scripts/Build-CombinedModPackage.ps1`.
 

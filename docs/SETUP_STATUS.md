@@ -2,9 +2,13 @@
 
 The sections below record the initial setup as it stood on 1 November 2026. At that time, RML was the primary host and gameplay implementation had not started. The host selection changed later.
 
-**Current loader decision — 11 November 2026**
+**Current Workshop setup**
 
-TesmioLoader is now the primary host. RML remains an optional fallback. The combined mod package must include the Tesmio plugin installer and the RML manifest. Workshop subscription does not install the Tesmio DLL into the loader's `plugins` directory.
+TesmioLoader loads Earthworks and Vanilla UI Extender directly from Steam Workshop. Steam installs and updates both plugins. See the [player guide](PLAYER_INSTALLATION.md#installation-and-updates).
+
+**Loader decision — 11 November 2026**
+
+TesmioLoader became the primary host. RML remained an optional fallback. The combined mod package included the local test installer and the RML manifest.
 
 The project-local launcher uses TesmioLoader and stages the plugin into its isolated runtime. The game-root installer copies and enables the plugin. Plugin loading has no executable timestamp or whole-file hash gate. Native hook signatures are checked before patching. No in-game validation was performed for this host migration.
 
